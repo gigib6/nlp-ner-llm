@@ -11,3 +11,7 @@
   - Gemini: gemini-3.8-flash 
   - Groq: openai/gpt-oss-120b
 - Formato risposta con prompt base: dizionario {tipo: [testi]}, senza posizioni
+
+- Mappa tag verificata su esempi: 3=B-ORG (ESA, Rai, Sony, CICAP), 7=B-MISC (titoli di opere, programmi TV, missioni: SMART-1, Zelig, Vinodentro)
+- MISC molto eterogenea: probabile categoria più difficile per i prompt
+- Possibile rumore nel gold: articoli isolati (Il, Lo, La) taggati B-MISC in titoli di opere; raccogliere esempi per l'analisi degli errori
