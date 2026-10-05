@@ -29,3 +29,9 @@
 - Valutazione: seqeval, F1 a livello di entità con match esatto. Test della funzione: gold vs gold F1=1.0; tutto-O F1=0.0; senza MISC F1=1.0. Match parziale da aggiungere
 - Prompt zero-shot v1 in src/prompts.py: 4 tipi, descrizione di MISC scritta da me in base agli esempi visti, output JSON con campi text e type. Frase in input: token uniti da spazio. Temperatura 0
 - Prova su 10 frasi con gemini-3.1-flash-lite: osservazioni (da compilare)
+- Prova zero-shot v1 su 10 frasi (gemini-3.1-flash-lite, temperatura 0): JSON sempre valido e senza recinti di codice; testo delle entità sempre identico ai token. F1 indicativo ~0.77 (16 entità gold, 15 predette, 12 corrette). Errori: Peter Pan (tipo PER vs MISC), Gran Premio di Spagna 1951 (anno escluso), Aeroporto Internazionale Julius Nyerere (ORG vs LOC), Internet (mancante). Errori spesso legati a convenzioni di annotazione
+- Token per chiamata: ~190-240 prompt + 26-78 risposta. JSON indentato spreca token: da chiedere compatto
+- Dev set zero-shot v2 (gemini-3.1-flash-lite, 50 frasi di val_it): P 0.867, R 0.910, F1 0.888; senza MISC F1 0.907. 0 JSON rotti, 2 entità non allineate (da ispezionare). Token medi 228 + 25
+- Errori dev (9 FN, 14 FP): confini (papa Innocenzo X, isola di Salina, Strada statale...), tipo (Luca, Germania nazista, Elisa), entità non annotate nel gold (This is the Time, veda, Isar-Inn, Muehleninsel, grande raccordo anulare), entità annidata (titolo con Karl Jaspers), mancante (Tribuna). Molti errori = convenzioni del gold. MISC: P 0.684, R 0.929 (il modello esagera)
+- Da fare nella relazione: controllo manuale di un campione di falsi positivi sul test (quanti sono errori del gold)
+- Zero-shot v2 congelato come baseline
