@@ -1,0 +1,86 @@
+[
+ {
+  "id": 43099,
+  "frase": "Avrebbero avuto 24 ore di tempo per decidere se produrre o meno il film con Roland Emmerich a dirigerlo .",
+  "entita": [
+   {
+    "text": "Roland Emmerich",
+    "type": "PER"
+   }
+  ]
+ },
+ {
+  "id": 10200,
+  "frase": "Tra i collaboratori è da ricordare Carlo Massarini .",
+  "entita": [
+   {
+    "text": "Carlo Massarini",
+    "type": "PER"
+   }
+  ]
+ },
+ {
+  "id": 84840,
+  "frase": "I vari stemmi del Montichiari hanno sempre avuto disegnato su di essi lo stemma cittadino .",
+  "entita": [
+   {
+    "text": "Montichiari",
+    "type": "LOC"
+   }
+  ]
+ },
+ {
+  "id": 83848,
+  "frase": "Le forze egiziane nel Sudan erano insufficienti per fare fronte ai ribelli ed il governo doveva abbandonare le proprie posizioni .",
+  "entita": [
+   {
+    "text": "Sudan",
+    "type": "LOC"
+   }
+  ]
+ },
+ {
+  "id": 10874,
+  "frase": "Davanti a 57.592 gli Expos persero 7 - 2 contro i Philadelphia Phillies .",
+  "entita": [
+   {
+    "text": "Expos",
+    "type": "ORG"
+   },
+   {
+    "text": "Philadelphia Phillies",
+    "type": "ORG"
+   }
+  ]
+ },
+ {
+  "id": 63030,
+  "frase": "In seguito quell' anno firmò con i Pittsburgh Steelers .",
+  "entita": [
+   {
+    "text": "Pittsburgh Steelers",
+    "type": "ORG"
+   }
+  ]
+ },
+ {
+  "id": 61602,
+  "frase": "Si è fatto conoscere al grande pubblico classificandosi secondo all' ottava edizione di \" American Idol \" .",
+  "entita": [
+   {
+    "text": "American Idol",
+    "type": "MISC"
+   }
+  ]
+ },
+ {
+  "id": 55804,
+  "frase": "L' edizione Blu-Ray contiene le versioni in alta definizione del film Rings e dei trailer pubblicati anche precedentemente .",
+  "entita": [
+   {
+    "text": "Rings",
+    "type": "MISC"
+   }
+  ]
+ }
+]

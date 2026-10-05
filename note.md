@@ -35,3 +35,9 @@
 - Errori dev (9 FN, 14 FP): confini (papa Innocenzo X, isola di Salina, Strada statale...), tipo (Luca, Germania nazista, Elisa), entità non annotate nel gold (This is the Time, veda, Isar-Inn, Muehleninsel, grande raccordo anulare), entità annidata (titolo con Karl Jaspers), mancante (Tribuna). Molti errori = convenzioni del gold. MISC: P 0.684, R 0.929 (il modello esagera)
 - Da fare nella relazione: controllo manuale di un campione di falsi positivi sul test (quanti sono errori del gold)
 - Zero-shot v2 congelato come baseline
+- Dev zero-shot v2, 50 frasi di val_it: Gemini 3.1 Flash Lite F1 0.888 (senza MISC 0.907); Groq gpt-oss-120b (reasoning_effort low) F1 0.820 (senza MISC 0.871), MISC F1 0.533. Differenza da verificare con bootstrap sul test
+- Groq: 0 JSON rotti, 0 non allineate. Token medi: 300 prompt + 74 risposta (~375 a frase, ragionamento incluso). Con 200K token al giorno ~530 frasi di zero-shot, ~200 di few-shot
+- Piano Groq: prime 300 frasi del test per tutti i prompt (campione casuale); Gemini su 500, con riporto anche sulle prime 300 per il confronto
+- Run test: Gemini zero-shot (350 frasi, in corso il 5 ottobre); Groq zero-shot 300 frasi lanciata il 5 ottobre
+- Esempi few-shot: 8 da train_it (2 per tipo, seed 11, frasi di 8-25 token). Filtro dichiarato: ogni entità dell'esempio deve iniziare con maiuscola o cifra, perché la prima selezione includeva un esempio con annotazione palesemente rumorosa ("Resistenza" e "francese" come MISC separati)
+- Prompt few-shot v1: zero-shot + 8 esempi casuali da train_it (2 per tipo, seed 11, frasi di 8-25 token, controllati a mano per escludere annotazioni palesemente sbagliate). Esempi in src/esempi_few_shot.json
