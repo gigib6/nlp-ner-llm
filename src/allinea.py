@@ -38,7 +38,14 @@ def trova(sotto, tokens, usati, minuscolo=False):
 
 def risposta_a_tag(tokens, risposta):
     """Ritorna (tag BIO, diagnostica)."""
-    diag = {"errore": None, "non_allineate": [], "scartate": [], "n_pred": 0, "sovrapposte": [], "assenti": []}
+    diag = {
+        "errore": None,
+        "non_allineate": [],
+        "scartate": [],
+        "n_pred": 0,
+        "sovrapposte": [],
+        "assenti": [],
+    }
     tag = ["O"] * len(tokens)
 
     dati, err = estrai_json(risposta)
@@ -59,7 +66,8 @@ def risposta_a_tag(tokens, risposta):
         diag["n_pred"] += 1
 
         i = trova(sotto, tokens, usati)
-              
+        if i is None:
+            i = trova(sotto, tokens, usati, minuscolo=True)
         if i is None:
             # il testo c'è nella frase, ma quelle posizioni sono già occupate?
             if trova(sotto, tokens, set(), minuscolo=True) is not None:
