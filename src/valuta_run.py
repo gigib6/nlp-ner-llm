@@ -50,6 +50,8 @@ for riga in open(a.file):
 
     if a.errori and diag["non_allineate"]:
         print("ID", r["id"], "NON ALLINEATE:", diag["non_allineate"])
+    if a.errori and diag["assenti"]:
+        print("ID", r["id"], "ASSENTI:", diag["assenti"])
 
 ris = valuta(gold, pred)
 print(f"\nPrecision {ris['precision']:.3f}  Recall {ris['recall']:.3f}  F1 {ris['f1']:.3f}")

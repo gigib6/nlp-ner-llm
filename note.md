@@ -41,3 +41,11 @@
 - Run test: Gemini zero-shot (350 frasi, in corso il 5 ottobre); Groq zero-shot 300 frasi lanciata il 5 ottobre
 - Esempi few-shot: 8 da train_it (2 per tipo, seed 11, frasi di 8-25 token). Filtro dichiarato: ogni entità dell'esempio deve iniziare con maiuscola o cifra, perché la prima selezione includeva un esempio con annotazione palesemente rumorosa ("Resistenza" e "francese" come MISC separati)
 - Prompt few-shot v1: zero-shot + 8 esempi casuali da train_it (2 per tipo, seed 11, frasi di 8-25 token, controllati a mano per escludere annotazioni palesemente sbagliate). Esempi in src/esempi_few_shot.json
+
+## 6 ottobre
+
+- 5 ottobre: la run test zero-shot Gemini si è fermata a ~250/350 per un errore 503 (sovraccarico server Google, non quota). esegui.py ora riprova anche sugli errori 5xx e di rete. Le risposte sono salvate una per una, quindi si riprende senza perdite
+- esegui.py ha l'opzione --pausa per rallentare le chiamate (serve su Groq con prompt lunghi)
+- Test zero-shot Groq gpt-oss-120b (prime 300 frasi): P 0.848, R 0.885, F1 0.866; senza MISC F1 0.922. PER 0.962, LOC 0.906, ORG 0.840 (P 0.758, R 0.943), MISC 0.515 (P 0.444, R 0.611). Predette 647 entità, gold 610 (seqeval); MISC predette ~99 contro 72 nel gold: il modello esagera con MISC. 10 non allineate (8 sovrapposte, 2 assenti). Token medi 300 + 78
+- Dev (50 frasi) e test (300) danno F1 diversi per Groq (0.820 contro 0.866): il dev è rumoroso, i confronti tra sistemi si fanno sul test
+- src/analisi_errori.py: classifica gli errori in tipo, confini, in più, mancanti
