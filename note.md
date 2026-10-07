@@ -49,3 +49,10 @@
 - Test zero-shot Groq gpt-oss-120b (prime 300 frasi): P 0.848, R 0.885, F1 0.866; senza MISC F1 0.922. PER 0.962, LOC 0.906, ORG 0.840 (P 0.758, R 0.943), MISC 0.515 (P 0.444, R 0.611). Predette 647 entità, gold 610 (seqeval); MISC predette ~99 contro 72 nel gold: il modello esagera con MISC. 10 non allineate (8 sovrapposte, 2 assenti). Token medi 300 + 78
 - Dev (50 frasi) e test (300) danno F1 diversi per Groq (0.820 contro 0.866): il dev è rumoroso, i confronti tra sistemi si fanno sul test
 - src/analisi_errori.py: classifica gli errori in tipo, confini, in più, mancanti
+
+## 7 ottobre
+
+- Analisi errori Groq zero-shot (test, 300 frasi): 540 corrette, 40 in più, 31 tipo, 18 confini, 8 confini+tipo, 9 mancanti. Confusione dominante LOC->MISC (13), poi LOC->ORG (4), MISC->PER/ORG (3+3). Famiglie: (1) MISC su parole comuni/aggettivi (visigota, settimana santa, clinamen); (2) convenzioni di confine del gold (prefissi "castello di", "massacro di"; titoli annotati solo nella prima parola: "Lo", "I", "Prima") dove il modello è più sensato; (3) ambiguità di tipo (Peter Pan, Regan, Aeroporto Julius Nyerere, Stadio Olimpico)
+- Gemini zero-shot test: completata su 350 frasi (257 + 93 dopo il 503)
+- Few-shot v1 su dev (Gemini, 50 frasi): P 0.902, R 0.920, F1 0.911 (zero-shot 0.888); MISC F1 0.848 (0.788); token prompt 572 (228). Indicativo: su 100 entità la differenza è 2-3 entità. Few-shot v1 congelato
+- Confronti tra sistemi sulle stesse 300 frasi (opzione --n 300)

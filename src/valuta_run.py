@@ -10,6 +10,7 @@ p = argparse.ArgumentParser()
 p.add_argument("file")
 p.add_argument("--dati", default="data/test_subset.jsonl")
 p.add_argument("--errori", action="store_true", help="stampa le frasi con errori")
+p.add_argument("--n", type=int, default=None, help="usa solo le prime N frasi del file dati")
 a = p.parse_args()
 
 dati = {}
@@ -17,12 +18,16 @@ for riga in open(a.dati):
     r = json.loads(riga)
     dati[r["id"]] = r
 
+ammessi = set(list(dati)[:a.n]) if a.n else None
+
 gold, pred = [], []
 diag_tot = Counter()
 tok_p, tok_r = [], []
 
 for riga in open(a.file):
     r = json.loads(riga)
+    if ammessi is not None and r["id"] not in ammessi:
+        continue
     s = dati[r["id"]]
     g = [ETICHETTE[t] for t in s["ner_tags"]]
     tag, diag = risposta_a_tag(s["tokens"], r["risposta_grezza"])

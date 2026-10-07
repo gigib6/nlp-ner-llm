@@ -9,6 +9,7 @@ p = argparse.ArgumentParser()
 p.add_argument("file")
 p.add_argument("--dati", default="data/test_subset.jsonl")
 p.add_argument("--esempi", type=int, default=0, help="esempi da stampare per categoria")
+p.add_argument("--n", type=int, default=None, help="usa solo le prime N frasi del file dati")
 a = p.parse_args()
 
 dati = {}
@@ -16,6 +17,7 @@ for riga in open(a.dati):
     r = json.loads(riga)
     dati[r["id"]] = r
 
+ammessi = set(list(dati)[:a.n]) if a.n else None
 
 def sovrappone(x, y):
     return x[0] < y[1] and y[0] < x[1]
@@ -27,6 +29,8 @@ esempi = {}
 
 for riga in open(a.file):
     r = json.loads(riga)
+    if ammessi is not None and r["id"] not in ammessi:
+        continue
     s = dati[r["id"]]
     toks = s["tokens"]
     g_tag = [ETICHETTE[t] for t in s["ner_tags"]]
