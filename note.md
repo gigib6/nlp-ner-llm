@@ -56,3 +56,7 @@
 - Gemini zero-shot test: completata su 350 frasi (257 + 93 dopo il 503)
 - Few-shot v1 su dev (Gemini, 50 frasi): P 0.902, R 0.920, F1 0.911 (zero-shot 0.888); MISC F1 0.848 (0.788); token prompt 572 (228). Indicativo: su 100 entità la differenza è 2-3 entità. Few-shot v1 congelato
 - Confronti tra sistemi sulle stesse 300 frasi (opzione --n 300)
+- Zero-shot, prime 300 frasi del test: Gemini 3.1 Flash Lite F1 0.898 (P 0.885, R 0.911; senza MISC 0.943; PER 0.978, LOC 0.922, ORG 0.903, MISC 0.596); Groq gpt-oss-120b F1 0.866 (senza MISC 0.922; MISC 0.515). Gemini migliore su tutti i tipi; token a frase 252 contro 378
+- Entità "assenti" Groq: non inventate. ID 3432 "Prima e Seconda guerra mondiale" (il modello ricostruisce "Prima guerra mondiale", ellissi della coordinazione); ID 6570 token "Ba ' th" con spazi, il modello scrive "Ba' th". Possibile variante di allineamento tollerante agli spazi, da riportare insieme a quella attuale, applicata a tutti i sistemi
+- Run avviate il 7 ottobre: Gemini few-shot test (300), poi zero-shot fino a 500; Groq few-shot test (200, --pausa 7)
+- src/bootstrap.py: IC95% per l'F1 e differenze accoppiate tra sistemi (ricampionamento di frasi)
