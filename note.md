@@ -60,3 +60,12 @@
 - Entità "assenti" Groq: non inventate. ID 3432 "Prima e Seconda guerra mondiale" (il modello ricostruisce "Prima guerra mondiale", ellissi della coordinazione); ID 6570 token "Ba ' th" con spazi, il modello scrive "Ba' th". Possibile variante di allineamento tollerante agli spazi, da riportare insieme a quella attuale, applicata a tutti i sistemi
 - Run avviate il 7 ottobre: Gemini few-shot test (300), poi zero-shot fino a 500; Groq few-shot test (200, --pausa 7)
 - src/bootstrap.py: IC95% per l'F1 e differenze accoppiate tra sistemi (ricampionamento di frasi)
+
+## 8 ottobre
+
+## 7 ottobre (sera)
+- Bootstrap zero-shot, prime 300 frasi: Gemini F1 0.898 [0.871, 0.923], Groq 0.866 [0.838, 0.893]; differenza +0.032 [+0.013, +0.052] (significativa). L'IC copre solo la variabilità delle frasi, non quella di prompt o modello
+- Run completate: Gemini zero-shot 500 frasi; Gemini few-shot 300; Groq few-shot 200 (--pausa 7)
+- Candidati fine-tuned (da HF, schede da controllare): nickprock/bert-italian-finetuned-ner (dbmdz/bert-base-italian-cased su wiki_neural it; una revisione della scheda cita wikiann: verificare le etichette); osiria/bert-italian-cased-ner (WikiNER + dataset custom, Apache-2.0). Scartato swissbert-ner (multilingue, cc-by-nc-4.0)
+- Il modello fine-tuned su wiki_neural ha un vantaggio "in casa" (stessa distribuzione del test): da dichiarare
+- src/esegui_hf.py: predizione per parola (prima sotto-parola), output compatibile con valuta_run
