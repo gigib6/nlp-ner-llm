@@ -63,9 +63,11 @@
 
 ## 8 ottobre
 
-## 7 ottobre (sera)
 - Bootstrap zero-shot, prime 300 frasi: Gemini F1 0.898 [0.871, 0.923], Groq 0.866 [0.838, 0.893]; differenza +0.032 [+0.013, +0.052] (significativa). L'IC copre solo la variabilità delle frasi, non quella di prompt o modello
 - Run completate: Gemini zero-shot 500 frasi; Gemini few-shot 300; Groq few-shot 200 (--pausa 7)
 - Candidati fine-tuned (da HF, schede da controllare): nickprock/bert-italian-finetuned-ner (dbmdz/bert-base-italian-cased su wiki_neural it; una revisione della scheda cita wikiann: verificare le etichette); osiria/bert-italian-cased-ner (WikiNER + dataset custom, Apache-2.0). Scartato swissbert-ner (multilingue, cc-by-nc-4.0)
 - Il modello fine-tuned su wiki_neural ha un vantaggio "in casa" (stessa distribuzione del test): da dichiarare
 - src/esegui_hf.py: predizione per parola (prima sotto-parola), output compatibile con valuta_run
+
+## 11 ottobre 
+- osiria/bert-italian-cased-ner: etichette senza schema BIO (O, PER, LOC, ORG, MISC). Conversione in BIO: token consecutivi con lo stesso tipo formano una sola entità (limite: due entità adiacenti dello stesso tipo si fondono)
