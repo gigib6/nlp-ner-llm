@@ -6,6 +6,8 @@
 - Checkpoint del 13 ottobre già soddisfatto (pipeline, due prompt valutati, modello fine-tuned individuato): confermo il 27 ottobre
 - Altri esami: 27 novembre (Social Network Analysis, di gruppo), cybersecurity il 22/23 dicembre, gennaio Distributed Software Systems
 - Setup: Python 3.14, shell fish, venv in .venv, librerie in requirements.txt, repo locale nlp-ner-llm
+- Appello 17 dicembre (deciso l'11 ottobre; non più il 27 ottobre). Relazione (almeno 10 pagine) da inviare entro il 10 dicembre; iscrizione su Almaesami per il 17 dicembre da verificare. Esperimenti principali già completati a inizio ottobre; nuovo stop agli esperimenti a fine ottobre o metà novembre
+- Altri esami: 27 novembre (Social Network Analysis, di gruppo), cybersecurity il 22/23 dicembre, gennaio Distributed Software Systems
 
 ## Metodo (da dichiarare nella relazione)
 - Prompt sviluppati su un dev set di 50 frasi da val_it (seed 7, data/dev_subset.jsonl). Esempi few-shot da train_it. Il test (500 frasi) solo per le run finali con prompt congelati. Le 10 frasi del test viste il 5 ottobre erano solo un'esplorazione del formato
