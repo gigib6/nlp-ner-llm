@@ -1,73 +1,128 @@
 # Note progetto NER con LLM
 
-## 4 ottobre
-- Progetto scelto: xii (prompting LLM su NER italiano)
-- Obiettivo: appello del 27 ottobre, relazione entro 20 ottobre
-- Dataset candidati: WikiNEuRal (it), WikiNER (it), EVALITA
-- Checkpoint: 13 ottobre (pipeline + 2 prompt valutati)
-- Setup: Python 3.14, venv in .venv, librerie in requirements.txt
-- Prova di accesso API (test del 4 ottobre 2026): gemini-3.8-flash e openai/gpt-oss-120b funzionanti. Formato risposta con prompt base: dizionario {tipo: [testi]}, senza posizioni
-- Dataset: WikiNEuRal (Babelscape/wikineural), split test_it: 11069 frasi, ~28 token/frase, 88% token O. Campi: tokens, ner_tags (interi), lang
-- Tag BIO: 0=O, 1=B-PER, 2=I-PER, 3=B-ORG, 4=I-ORG, 5=B-LOC, 6=I-LOC, 7=B-MISC, 8=I-MISC
-- Mappa tag verificata su esempi: 3=B-ORG (ESA, Rai, Sony, CICAP), 7=B-MISC (titoli di opere, programmi TV, missioni: SMART-1, Zelig, Vinodentro)
-- MISC molto eterogenea: probabile categoria più difficile per i prompt
-- Possibile rumore nel gold: articoli isolati (Il, Lo, La) taggati B-MISC in titoli di opere; raccogliere esempi per l'analisi degli errori
-- Annotazione semi-automatica (da verificare nella scheda del dataset e citare): possibili errori nel gold
+## Obiettivi e scadenze
+- Progetto: punto xii (prompting di LLM su NER in italiano), approvato dal docente il 5 ottobre. Richiesta del docente: tutti gli esperimenti previsti, risultati su un benchmark di riferimento, discussione di errori e differenze tra i sistemi
+- Appello 27 ottobre. Relazione (almeno 10 pagine) da inviare entro il 20 ottobre; stop esperimenti il 16 ottobre; iscrizione su Almaesami entro il 26 ottobre; fallback appello 17 dicembre
+- Checkpoint del 13 ottobre già soddisfatto (pipeline, due prompt valutati, modello fine-tuned individuato): confermo il 27 ottobre
+- Altri esami: 27 novembre (Social Network Analysis, di gruppo), cybersecurity il 22/23 dicembre, gennaio Distributed Software Systems
+- Setup: Python 3.14, shell fish, venv in .venv, librerie in requirements.txt, repo locale nlp-ner-llm
 
-## 5 ottobre
-- Progetto approvato dal docente. Richiesta: tutti gli esperimenti previsti, risultati su benchmark di riferimento, discussione di errori e differenze tra sistemi
-- Scadenze: relazione entro il 20 ottobre; stop esperimenti il 16; iscrizione all'appello su Almaesami entro il 26 ottobre; fallback appello 17 dicembre se il checkpoint del 13 non è rispettato
-- Decisione MISC: la tengo nei prompt e nell'esperimento principale; calcolo a posteriori anche la versione senza MISC (ignorando MISC in gold e predizioni), senza chiamate API aggiuntive
-- Limiti free Gemini: 3.1 Flash Lite e 3.5 Flash Lite 15 RPM / 500 RPD; gli altri Flash 5 RPM / 20 RPD (inutilizzabili, compreso gemini-3.8-flash)
-- Limiti Groq: gpt-oss-120b, gpt-oss-20b e qwen3.8-27b: 30 RPM, 1K RPD, 8K TPM, 200K TPD. Il limite stringente è sui token
-- Modelli degli esperimenti: gemini-3.1-flash-lite, Groq openai/gpt-oss-120b, modello fine-tuned per l'italiano da Hugging Face (da scegliere; controllare se è addestrato su WikiNEuRal). Opzionali: openai/gpt-oss-20b e gemini-3.5-flash-lite
-- Sottoinsieme: 500 frasi, seed 42, in ordine casuale (ogni prefisso è un campione casuale: se servono meno frasi uso le prime 300). Indici in src/indici_sottoinsieme.json, dati in data/test_subset.jsonl
-- Sottoinsieme 500 frasi (seed 42): LOC 452, PER 363, MISC 120, ORG 77 (totale 1012). Prime 300: LOC 262, PER 223, MISC 71, ORG 53 (totale 609)
+## Metodo (da dichiarare nella relazione)
+- Prompt sviluppati su un dev set di 50 frasi da val_it (seed 7, data/dev_subset.jsonl). Esempi few-shot da train_it. Il test (500 frasi) solo per le run finali con prompt congelati. Le 10 frasi del test viste il 5 ottobre erano solo un'esplorazione del formato
+- Il dev set è troppo piccolo per decidere: Gemini few-shot sul dev sembrava +2.3 punti, sul test no (+0.5 su 300 frasi, +0.9 su 500)
+- Frase in input agli LLM: token uniti da spazio. Temperatura 0. JSON compatto su una riga
+- Gemini: gemini-3.1-flash-lite (15 RPM, 500 RPD). Scartato gemini-3.8-flash: 5 RPM e 20 richieste al giorno (anche gli altri Flash hanno lo stesso limite)
+- Groq: openai/gpt-oss-120b, reasoning_effort low. Limiti: 30 RPM, 1K RPD, 8K TPM, 200K token al giorno (il limite stringente è sui token). Pausa 7 s per il few-shot. Stesse quote per gpt-oss-20b e qwen3.8-27b (non usati)
+- Groq valutato sulle prime 300 frasi (zero-shot) e sulle prime 300 (few-shot); Gemini su 500. I confronti tra sistemi si fanno sulle stesse frasi (opzione --n)
+- Il 503 di Gemini (sovraccarico server) ha interrotto una run: esegui.py ora riprova su errori 5xx e di rete; le risposte sono salvate una per una e le run riprendono da dove si erano fermate
+
+## Dataset
+- WikiNEuRal (Babelscape/wikineural), split test_it: 11069 frasi, ~28 token/frase, 88% dei token è O. Campi: tokens, ner_tags, lang
+- Tag BIO: 0=O, 1=B-PER, 2=I-PER, 3=B-ORG, 4=I-ORG, 5=B-LOC, 6=I-LOC, 7=B-MISC, 8=I-MISC (verificato su esempi: 3=ESA, Rai, Sony; 7=titoli di opere, programmi TV, missioni)
+- Annotazione semi-automatica (da verificare nella scheda del dataset e citare): rumore nel gold
+- Rumore del gold osservato:
+  - 2 entità MISC con tag I- senza B- (id 3510 "Bibbia", id 1964 "Guinness dei primati"); seqeval le conta come entità valide
+  - Titoli annotati solo nella prima parola ("Lo", "I", "Prima": ID 9195 "Lo squalo ( Jaws )", ID 5168, ID 3432)
+  - Confini incoerenti sui prefissi: "isola di Zanzibar" e "fiume Tago" annotati senza prefisso; "castello di Clearwell", "massacro di Nanchino", "isola di Salina" (dev) con il prefisso
+  - "Peter Pan", "Regan", "RAM", "Aeroporto Internazionale Julius Nyerere", "Stadio Olimpico": tipo ambiguo
+- MISC molto eterogenea (opere, programmi, missioni): tipo più difficile per tutti i sistemi
 - Tutte le frasi del sottoinsieme contengono almeno un'entità: non misuro le entità inventate su frasi senza entità (limite da discutere)
-- ORG poco frequente (77): F1 per tipo rumoroso, da accompagnare con intervalli di confidenza (bootstrap)
-- Controllo BIO: 2 entità MISC con tag I- senza B- (id 3510 "Bibbia", id 1964 "Guinness dei primati"): il gold non viene corretto; seqeval (modalità predefinita) le conta come entità valide (1014 entità secondo seqeval, 1012 con tag B-). Esempi da citare nella sezione sul dataset (rumore dell'annotazione automatica)
-- Valutazione: seqeval, F1 a livello di entità con match esatto. Test della funzione: gold vs gold F1=1.0; tutto-O F1=0.0; senza MISC F1=1.0. Match parziale da aggiungere
-- Prompt zero-shot v1 in src/prompts.py: 4 tipi, descrizione di MISC scritta da me in base agli esempi visti, output JSON con campi text e type. Frase in input: token uniti da spazio. Temperatura 0
-- Prova su 10 frasi con gemini-3.1-flash-lite: osservazioni (da compilare)
-- Prova zero-shot v1 su 10 frasi (gemini-3.1-flash-lite, temperatura 0): JSON sempre valido e senza recinti di codice; testo delle entità sempre identico ai token. F1 indicativo ~0.77 (16 entità gold, 15 predette, 12 corrette). Errori: Peter Pan (tipo PER vs MISC), Gran Premio di Spagna 1951 (anno escluso), Aeroporto Internazionale Julius Nyerere (ORG vs LOC), Internet (mancante). Errori spesso legati a convenzioni di annotazione
-- Token per chiamata: ~190-240 prompt + 26-78 risposta. JSON indentato spreca token: da chiedere compatto
-- Dev set zero-shot v2 (gemini-3.1-flash-lite, 50 frasi di val_it): P 0.867, R 0.910, F1 0.888; senza MISC F1 0.907. 0 JSON rotti, 2 entità non allineate (da ispezionare). Token medi 228 + 25
-- Errori dev (9 FN, 14 FP): confini (papa Innocenzo X, isola di Salina, Strada statale...), tipo (Luca, Germania nazista, Elisa), entità non annotate nel gold (This is the Time, veda, Isar-Inn, Muehleninsel, grande raccordo anulare), entità annidata (titolo con Karl Jaspers), mancante (Tribuna). Molti errori = convenzioni del gold. MISC: P 0.684, R 0.929 (il modello esagera)
-- Da fare nella relazione: controllo manuale di un campione di falsi positivi sul test (quanti sono errori del gold)
-- Zero-shot v2 congelato come baseline
-- Dev zero-shot v2, 50 frasi di val_it: Gemini 3.1 Flash Lite F1 0.888 (senza MISC 0.907); Groq gpt-oss-120b (reasoning_effort low) F1 0.820 (senza MISC 0.871), MISC F1 0.533. Differenza da verificare con bootstrap sul test
-- Groq: 0 JSON rotti, 0 non allineate. Token medi: 300 prompt + 74 risposta (~375 a frase, ragionamento incluso). Con 200K token al giorno ~530 frasi di zero-shot, ~200 di few-shot
-- Piano Groq: prime 300 frasi del test per tutti i prompt (campione casuale); Gemini su 500, con riporto anche sulle prime 300 per il confronto
-- Run test: Gemini zero-shot (350 frasi, in corso il 5 ottobre); Groq zero-shot 300 frasi lanciata il 5 ottobre
-- Esempi few-shot: 8 da train_it (2 per tipo, seed 11, frasi di 8-25 token). Filtro dichiarato: ogni entità dell'esempio deve iniziare con maiuscola o cifra, perché la prima selezione includeva un esempio con annotazione palesemente rumorosa ("Resistenza" e "francese" come MISC separati)
-- Prompt few-shot v1: zero-shot + 8 esempi casuali da train_it (2 per tipo, seed 11, frasi di 8-25 token, controllati a mano per escludere annotazioni palesemente sbagliate). Esempi in src/esempi_few_shot.json
 
-## 6 ottobre
+## Sottoinsiemi
+- Test: 500 frasi, seed 42, ordine casuale (ogni prefisso, per esempio le prime 300, è a sua volta un campione casuale). Indici in src/indici_sottoinsieme.json, dati in data/test_subset.jsonl
+- Conteggi (500 frasi): LOC 452, PER 363, MISC 120, ORG 77 (1012 entità con tag B-; 1014 per seqeval). Prime 300: LOC 262, PER 223, MISC 71, ORG 53 (609 entità)
+- ORG poco frequente: F1 per tipo rumoroso
+- Dev: 50 frasi da val_it (seed 7)
+- Esempi few-shot: 8 da train_it (2 per tipo, seed 11, frasi di 8-25 token) in src/esempi_few_shot.json. Filtro dichiarato: ogni entità deve iniziare con maiuscola o cifra (la prima selezione includeva un esempio rumoroso: "Resistenza" e "francese" come MISC separati)
 
-- 5 ottobre: la run test zero-shot Gemini si è fermata a ~250/350 per un errore 503 (sovraccarico server Google, non quota). esegui.py ora riprova anche sugli errori 5xx e di rete. Le risposte sono salvate una per una, quindi si riprende senza perdite
-- esegui.py ha l'opzione --pausa per rallentare le chiamate (serve su Groq con prompt lunghi)
-- Test zero-shot Groq gpt-oss-120b (prime 300 frasi): P 0.848, R 0.885, F1 0.866; senza MISC F1 0.922. PER 0.962, LOC 0.906, ORG 0.840 (P 0.758, R 0.943), MISC 0.515 (P 0.444, R 0.611). Predette 647 entità, gold 610 (seqeval); MISC predette ~99 contro 72 nel gold: il modello esagera con MISC. 10 non allineate (8 sovrapposte, 2 assenti). Token medi 300 + 78
-- Dev (50 frasi) e test (300) danno F1 diversi per Groq (0.820 contro 0.866): il dev è rumoroso, i confronti tra sistemi si fanno sul test
-- src/analisi_errori.py: classifica gli errori in tipo, confini, in più, mancanti
+## Prompt
+- zero_shot (v2, congelato): 4 tipi (PER, LOC, ORG, MISC), descrizione di MISC scritta da me in base agli esempi visti, output JSON con campi text e type
+- few_shot (v1, congelato): zero_shot + 8 esempi
+- few_shot_regole: DA DECIDERE (zero_shot + 3 regole prudenti: solo nomi propri e titoli; titoli per intero con articolo; se un'entità ne contiene un'altra, solo la più esterna; sviluppo sul dev, poi test su 300 frasi con Gemini). Aspettativa: guadagno piccolo (per Gemini ignorare il tipo vale +3.3 punti, accettare confini approssimati +2.2)
+- Token per frase (prompt + risposta): Gemini zero-shot 226+25, Gemini few-shot 571+25; Groq zero-shot 300+78, Groq few-shot 639+77
 
-## 7 ottobre
+## Valutazione
+- seqeval, F1 a livello di entità con match esatto (confini e tipo). Test della funzione: gold vs gold F1=1.0; tutto-O F1=0.0; senza MISC F1=1.0
+- Versione senza MISC: MISC ignorata in gold e predizioni (nessuna chiamata in più)
+- Match parziale (src/match_parziale.py): esatto; parziale = stesso tipo con confini sovrapposti; solo confini = tipo ignorato. Le tre metriche non sono additive
+- Bootstrap (src/bootstrap.py): 2000 ricampionamenti di frasi, seed 0, test accoppiato; l'IC copre solo la variabilità delle frasi, non quella di prompt, modello o esecuzioni
+- Regole di allineamento output LLM -> tag BIO (src/allinea.py): entità allineate nell'ordine in cui il modello le elenca, alla prima occorrenza libera; prima ricerca esatta, poi ignorando maiuscole/minuscole; le entità sovrapposte (testo presente, posizioni già occupate: annidamenti o doppio tipo) e le assenti (testo non presente) vengono scartate e contate a parte
+- Un errore di copia nel parsing (secondo tentativo tolto) aveva dato F1 0.892 invece di 0.888: ricontrollare sempre le metriche dopo ogni modifica
+- Non allineate: Groq zero-shot 300 frasi 10 (8 sovrapposte, 2 assenti); Gemini zero-shot 500 frasi 4 assenti; Gemini few-shot 300 frasi 2 assenti (da ispezionare). Le 2 assenti di Groq non sono inventate: ID 3432 ("Prima e Seconda guerra mondiale", il modello ricostruisce "Prima guerra mondiale", ellissi della coordinazione) e ID 6570 (token "Ba ' th" con spazi, il modello scrive "Ba' th"). Possibile variante tollerante agli spazi, da applicare a tutti i sistemi e riportare accanto alla regola attuale
 
-- Analisi errori Groq zero-shot (test, 300 frasi): 540 corrette, 40 in più, 31 tipo, 18 confini, 8 confini+tipo, 9 mancanti. Confusione dominante LOC->MISC (13), poi LOC->ORG (4), MISC->PER/ORG (3+3). Famiglie: (1) MISC su parole comuni/aggettivi (visigota, settimana santa, clinamen); (2) convenzioni di confine del gold (prefissi "castello di", "massacro di"; titoli annotati solo nella prima parola: "Lo", "I", "Prima") dove il modello è più sensato; (3) ambiguità di tipo (Peter Pan, Regan, Aeroporto Julius Nyerere, Stadio Olimpico)
-- Gemini zero-shot test: completata su 350 frasi (257 + 93 dopo il 503)
-- Few-shot v1 su dev (Gemini, 50 frasi): P 0.902, R 0.920, F1 0.911 (zero-shot 0.888); MISC F1 0.848 (0.788); token prompt 572 (228). Indicativo: su 100 entità la differenza è 2-3 entità. Few-shot v1 congelato
-- Confronti tra sistemi sulle stesse 300 frasi (opzione --n 300)
-- Zero-shot, prime 300 frasi del test: Gemini 3.1 Flash Lite F1 0.898 (P 0.885, R 0.911; senza MISC 0.943; PER 0.978, LOC 0.922, ORG 0.903, MISC 0.596); Groq gpt-oss-120b F1 0.866 (senza MISC 0.922; MISC 0.515). Gemini migliore su tutti i tipi; token a frase 252 contro 378
-- Entità "assenti" Groq: non inventate. ID 3432 "Prima e Seconda guerra mondiale" (il modello ricostruisce "Prima guerra mondiale", ellissi della coordinazione); ID 6570 token "Ba ' th" con spazi, il modello scrive "Ba' th". Possibile variante di allineamento tollerante agli spazi, da riportare insieme a quella attuale, applicata a tutti i sistemi
-- Run avviate il 7 ottobre: Gemini few-shot test (300), poi zero-shot fino a 500; Groq few-shot test (200, --pausa 7)
-- src/bootstrap.py: IC95% per l'F1 e differenze accoppiate tra sistemi (ricampionamento di frasi)
+## Modelli fine-tuned (Hugging Face)
+- nickprock/bert-italian-finetuned-ner: dbmdz/bert-base-italian-cased. La scheda dice wiki_neural (4 tipi), ma il modello ha 33 etichette a grana fine (tagset MultiNERD + MISC): scheda non affidabile, dati di addestramento incerti, possibile sovrapposizione con il test (non verificabile). Usato con --mappa_misc: PER, LOC, ORG restano, tutto il resto diventa MISC (scelta da dichiarare come limite)
+- osiria/bert-italian-cased-ner: etichette senza schema BIO (O, PER, LOC, ORG, MISC), convertite in BIO (token consecutivi con lo stesso tipo = una sola entità; limite: due entità adiacenti dello stesso tipo si fondono). Dalla scheda, addestrato su WikiNER e un dataset custom (non su WikiNEuRal): confronto più "fuori casa"
+- Scartato: ZurichNLP/swissbert-ner (multilingue, cc-by-nc-4.0)
+- Controllo di correttezza: F1 sui tag diretti = F1 della pipeline (0.967 e 0.877), tag -> JSON -> tag senza perdite (0 non allineate)
+- Costo: 500 frasi in ~40 s su CPU, senza quote
 
-## 8 ottobre
+## Risultati sul dev (50 frasi, solo per sviluppo)
+- Gemini zero-shot: P 0.867, R 0.910, F1 0.888 (senza MISC 0.907; MISC 0.788)
+- Gemini few-shot: P 0.902, R 0.920, F1 0.911 (senza MISC 0.923; MISC 0.848)
+- Groq zero-shot: F1 0.820 (senza MISC 0.871; MISC 0.533)
 
-- Bootstrap zero-shot, prime 300 frasi: Gemini F1 0.898 [0.871, 0.923], Groq 0.866 [0.838, 0.893]; differenza +0.032 [+0.013, +0.052] (significativa). L'IC copre solo la variabilità delle frasi, non quella di prompt o modello
-- Run completate: Gemini zero-shot 500 frasi; Gemini few-shot 300; Groq few-shot 200 (--pausa 7)
-- Candidati fine-tuned (da HF, schede da controllare): nickprock/bert-italian-finetuned-ner (dbmdz/bert-base-italian-cased su wiki_neural it; una revisione della scheda cita wikiann: verificare le etichette); osiria/bert-italian-cased-ner (WikiNER + dataset custom, Apache-2.0). Scartato swissbert-ner (multilingue, cc-by-nc-4.0)
-- Il modello fine-tuned su wiki_neural ha un vantaggio "in casa" (stessa distribuzione del test): da dichiarare
-- src/esegui_hf.py: predizione per parola (prima sotto-parola), output compatibile con valuta_run
+## Risultati sul test: 500 frasi (match esatto, IC 95%)
+| Sistema | P | R | F1 | Senza MISC | Parziale | Solo confini |
+|---|---|---|---|---|---|---|
+| nickprock (4 tipi) | 0.969 | 0.965 | 0.967 [0.956, 0.978] | 0.978 [0.968, 0.986] | 0.976 | 0.979 |
+| Gemini few-shot | 0.900 | 0.925 | 0.912 [0.893, 0.931] | 0.951 [0.937, 0.965] | 0.934 | 0.944 |
+| Gemini zero-shot | 0.887 | 0.920 | 0.903 [0.883, 0.923] | 0.946 [0.930, 0.960] | 0.925 | 0.936 |
+| osiria | 0.857 | 0.897 | 0.877 [0.852, 0.898] | 0.901 [0.879, 0.920] | 0.926 | 0.907 |
+- Per tipo (F1): nickprock PER 0.985, LOC 0.976, ORG 0.955, MISC 0.889; Gemini zero-shot PER 0.981, LOC 0.927, ORG 0.893, MISC 0.636; osiria PER 0.971, LOC 0.875, ORG 0.753 (P 0.642, R 0.909), MISC 0.714
 
-## 11 ottobre 
-- osiria/bert-italian-cased-ner: etichette senza schema BIO (O, PER, LOC, ORG, MISC). Conversione in BIO: token consecutivi con lo stesso tipo formano una sola entità (limite: due entità adiacenti dello stesso tipo si fondono)
+## Risultati sul test: prime 300 frasi (tutti i sistemi sulle stesse frasi)
+| Sistema | F1 (IC 95%) | Parziale | Solo confini |
+|---|---|---|---|
+| nickprock | 0.969 [0.955, 0.981] | 0.977 | 0.980 |
+| Gemini few-shot | 0.903 [0.876, 0.928] | 0.929 | 0.937 |
+| Gemini zero-shot | 0.898 [0.871, 0.923] | 0.924 | 0.934 |
+| Groq few-shot | 0.886 [0.860, 0.911] | 0.919 | 0.928 |
+| osiria | 0.870 [0.835, 0.901] | 0.915 | 0.905 |
+| Groq zero-shot | 0.866 [0.838, 0.893] | 0.895 | 0.916 |
+- Senza MISC (300 frasi): Gemini zero-shot 0.943, Gemini few-shot 0.949, Groq zero-shot 0.922
+- Groq sulle prime 200: zero-shot 0.872 [0.835, 0.906], few-shot 0.893 [0.861, 0.923]; MISC 0.481 -> 0.557
+
+## Confronti (differenze di F1, bootstrap accoppiato)
+- Few-shot vs zero-shot: Gemini +0.5 su 300 (IC [-0.3, +1.3], non significativo), +0.9 su 500 (IC [+0.2, +1.7]); Groq +2.0 su 300 (IC [+0.8, +3.4]). Il few-shot aiuta di più il modello più debole; per Gemini il prompt costa 2,5 volte i token per meno di un punto
+- Gemini vs Groq: zero-shot +3.2 [+1.3, +5.2]; few-shot +1.7 [-0.2, +3.6] (non significativo)
+- nickprock vs Gemini (500 frasi): +6.4 (zero-shot) e +5.5 (few-shot); senza MISC +3.2 e +2.6: metà del divario sta in MISC. Anche ignorando il tipo, nickprock resta sopra di circa 3.5 punti
+- nickprock vs osiria: +9.1 [+7.0, +11.5] (500), +9.9 [+6.9, +13.1] (300). Due BERT fine-tuned molto diversi: ipotesi non verificata, conta quanto i dati di addestramento seguono le convenzioni del test
+- osiria alla pari con Groq e con Gemini zero-shot sulle 300 frasi; sulle 500 sotto Gemini di 2.7 e 3.6 punti (esatto), ma pari con il match parziale (0.926 vs 0.925, non testato col bootstrap)
+- Per Gemini pesa di più il tipo (+3.3 ignorandolo, +2.2 con confini approssimati); per osiria pesano di più i confini (+4.9 contro +3.0)
+- MISC resta il tipo più debole per tutti gli LLM (precision ~0.5); senza MISC tutti gli LLM stanno tra 0.92 e 0.95
+
+## Analisi degli errori (src/analisi_errori.py)
+- Groq zero-shot, 300 frasi: 540 corrette, 40 in più rispetto al gold, 31 tipo sbagliato, 18 confini, 8 confini+tipo, 9 mancanti. Confusione dominante LOC -> MISC (13), poi LOC -> ORG (4), MISC -> PER (3), MISC -> ORG (3)
+- Famiglie di errori degli LLM: (1) MISC su parole comuni o aggettivi (visigota, settimana santa, clinamen, anagrafe pubblica degli eletti); (2) convenzioni di confine del gold e titoli troncati, dove il modello è più sensato; (3) ambiguità di tipo
+- nickprock, 500 frasi: 979 corrette, 12 tipo, 9 confini, 7 in più, 3 confini+tipo, 6 mancanti. Errori di confine da artefatti del modello (tag di luogo su "?" e su "e": "Port-Cros ?", "Maine e")
+- osiria, 500 frasi: 910 corrette, 60 in più (nomi comuni: partito, repubblica, elezioni), 51 confini, 31 tipo, 10 confini+tipo, 6 mancanti. LOC -> MISC (9), ORG -> MISC (5)
+- Errori condivisi da tutti i sistemi (Regan, RAM, "I" MISC mancante): candidati a errori del gold
+
+## Cautele e limiti da dichiarare
+- nickprock: vantaggio "in casa", scheda incoerente, possibile sovrapposizione train/test, mappatura a 4 tipi
+- 15 confronti simultanei a livello 95%: qualche intervallo è al limite (Gemini few-shot vs osiria su 300, zero-shot vs osiria su 500, zero vs few Gemini su 500)
+- IC solo sulle frasi; una sola scelta di esempi few-shot (seed 11); una sola esecuzione per configurazione
+- Gold semi-automatico e incoerente: il valore assoluto dell'F1 con match esatto ha un tetto
+- Sottoinsieme senza frasi prive di entità: non misuro le entità inventate in quel caso
+- Regole di allineamento (scarto di sovrapposte e assenti; secondo tentativo senza maiuscole) leggermente favorevoli ai modelli
+- Confronto tra famiglie di sistemi non controllato (architettura, dati, conversione, quote)
+
+## Da fare
+- [ ] Decidere se fare few_shot_regole (dev 50 frasi con Gemini, poi 300 frasi sul test); controllare che few_shot non cambi (stessa lunghezza del prompt prima e dopo la modifica di prompts.py)
+- [ ] Campione manuale di errori (circa 60 casi: errore reale del modello, entità valida non annotata nel gold, ambiguità)
+- [ ] Ispezionare le assenti di Gemini (4 su zero-shot 500, 2 su few-shot 300)
+- [ ] Verificare nella scheda del dataset il metodo di annotazione e citarlo
+- [ ] Iniziare la relazione (introduzione, dataset, metodo, valutazione non cambieranno più)
+- [ ] Stop esperimenti il 16 ottobre; invio relazione entro il 20; iscrizione Almaesami entro il 26
+- [ ] Dal 21 ottobre: ripasso del programma generale per le domande dell'orale
+
+## Struttura della relazione
+1. Introduzione e obiettivi
+2. Dataset (WikiNEuRal, sottoinsiemi, rumore del gold)
+3. Metodo: prompt, modelli, parsing e allineamento, modelli fine-tuned
+4. Valutazione: match esatto e parziale, senza MISC, bootstrap
+5. Risultati
+6. Analisi degli errori
+7. Discussione e limiti
+8. Conclusioni
