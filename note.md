@@ -128,3 +128,12 @@
 6. Analisi degli errori
 7. Discussione e limiti
 8. Conclusioni
+
+
+
+## 12 ottobre
+
+- Errori condivisi (src/errori_condivisi.py, 500 frasi, 4 sistemi: Gemini zero/few, nickprock, osiria, match esatto): 855/1014 entità gold (84.3%) trovate da tutti; 143 (14.1%) da alcuni; 16 (1.6%) da nessuno. Indizio (limite inferiore) del rumore del gold, non una stima: la maggior parte degli errori è specifica dei sistemi
+- Casi non trovati da nessuno: Regan, RAM, "Lo"/"squalo" (ID 9195), "I", Maine, Slávičie, Crist, Brasile, "Ray-Ban"/"Aviator" (ID 4563), Sarmati/Iazigi, "Baja"/"California" (ID 9038), Mitridate. In tre frasi il gold sembra spezzare un nome in due entità adiacenti dello stesso tipo (ipotesi: tag B- B- invece di B- I-; da verificare con src/controlla_b_consecutivi.py)
+- Decisione: niente analisi manuale degli errori; sostituita da analisi automatica (categorie, confusione, match parziale, errori condivisi)
+- Progetto in gruppo con un'altra persona
