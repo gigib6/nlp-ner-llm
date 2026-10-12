@@ -137,3 +137,5 @@
 - Casi non trovati da nessuno: Regan, RAM, "Lo"/"squalo" (ID 9195), "I", Maine, Slávičie, Crist, Brasile, "Ray-Ban"/"Aviator" (ID 4563), Sarmati/Iazigi, "Baja"/"California" (ID 9038), Mitridate. In tre frasi il gold sembra spezzare un nome in due entità adiacenti dello stesso tipo (ipotesi: tag B- B- invece di B- I-; da verificare con src/controlla_b_consecutivi.py)
 - Decisione: niente analisi manuale degli errori; sostituita da analisi automatica (categorie, confusione, match parziale, errori condivisi)
 - Progetto in gruppo con un'altra persona
+- Coppie di entità adiacenti dello stesso tipo nel gold (B- B-, src/controlla_b_consecutivi.py, 500 frasi): 5 coppie (ID 9195 Lo|squalo, 9295 Mondiali|2006, 5539 Nord|Europa, 4563 Ray-Ban|Aviator, 9038 Baja|California), tutte plausibilmente un'unica entità. Tetto di F1 per un sistema ideale con lettura naturale ~0.993 (stima: 5 coppie = 5 predizioni in più e 10 entità gold mancanti su 1014); effetto di circa mezzo punto, non spiega i divari tra sistemi
+- Mantenere il gold com'è (nessuna correzione), citare come esempio di rumore
