@@ -93,6 +93,3 @@ python src/crea_esempi.py         # src/esempi_few_shot.json
 - `valuta_run.py`, `match_parziale.py`, `bootstrap.py`, `analisi_errori.py`, `errori_condivisi.py`: valutazione e analisi degli errori.
 - `controlla_bio.py`, `controlla_b_consecutivi.py`, `conta_entita.py`: controlli sul gold.
 
-## Lavorare in due
-
-Prima di cominciare `git pull`, dopo aver finito `git commit` e `git push`. Non committare `.env` né file con chiavi.
