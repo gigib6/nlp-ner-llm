@@ -67,22 +67,24 @@
 ## Risultati sul test: 500 frasi (match esatto, IC 95%)
 | Sistema | P | R | F1 | Senza MISC | Parziale | Solo confini |
 |---|---|---|---|---|---|---|
+| BERT ft WikiNEuRal (s0) | 0.973 | 0.970 | 0.972 [0.961, 0.982] | 0.983 [0.974, 0.990] | 0.980 | 0.981 |
 | nickprock (4 tipi) | 0.969 | 0.965 | 0.967 [0.956, 0.978] | 0.978 [0.968, 0.986] | 0.976 | 0.979 |
 | Gemini few-shot | 0.900 | 0.925 | 0.912 [0.893, 0.931] | 0.951 [0.937, 0.965] | 0.934 | 0.944 |
 | Gemini zero-shot | 0.887 | 0.920 | 0.903 [0.883, 0.923] | 0.946 [0.930, 0.960] | 0.925 | 0.936 |
 | osiria | 0.857 | 0.897 | 0.877 [0.852, 0.898] | 0.901 [0.879, 0.920] | 0.926 | 0.907 |
-- Per tipo (F1): nickprock PER 0.985, LOC 0.976, ORG 0.955, MISC 0.889; Gemini zero-shot PER 0.981, LOC 0.927, ORG 0.893, MISC 0.636; osiria PER 0.971, LOC 0.875, ORG 0.753 (P 0.642, R 0.909), MISC 0.714
+- Per tipo (F1): nickprock PER 0.985, LOC 0.976, ORG 0.955, MISC 0.889; Gemini zero-shot PER 0.981, LOC 0.927, ORG 0.893, MISC 0.636; osiria PER 0.971, LOC 0.875, ORG 0.753 (P 0.642, R 0.909), MISC 0.714; BERT ft WikiNEuRal (s0) PER 0.986, LOC 0.981, ORG 0.974, MISC 0.891
 
 ## Risultati sul test: prime 300 frasi (tutti i sistemi sulle stesse frasi)
 | Sistema | F1 (IC 95%) | Parziale | Solo confini |
 |---|---|---|---|
+| BERT ft WikiNEuRal (s0) | 0.974 [0.959, 0.985] | 0.982 | 0.982 |
 | nickprock | 0.969 [0.955, 0.981] | 0.977 | 0.980 |
 | Gemini few-shot | 0.903 [0.876, 0.928] | 0.929 | 0.937 |
 | Gemini zero-shot | 0.898 [0.871, 0.923] | 0.924 | 0.934 |
 | Groq few-shot | 0.886 [0.860, 0.911] | 0.919 | 0.928 |
 | osiria | 0.870 [0.835, 0.901] | 0.915 | 0.905 |
 | Groq zero-shot | 0.866 [0.838, 0.893] | 0.895 | 0.916 |
-- Senza MISC (300 frasi): Gemini zero-shot 0.943, Gemini few-shot 0.949, Groq zero-shot 0.922
+- Senza MISC (300 frasi): Gemini zero-shot 0.943, Gemini few-shot 0.949, Groq zero-shot 0.922, BERT ft WikiNEuRal 0.983
 - Groq sulle prime 200: zero-shot 0.872 [0.835, 0.906], few-shot 0.893 [0.861, 0.923]; MISC 0.481 -> 0.557
 
 ## Confronti (differenze di F1, bootstrap accoppiato)
@@ -93,22 +95,39 @@
 - osiria alla pari con Groq e con Gemini zero-shot sulle 300 frasi; sulle 500 sotto Gemini di 2.7 e 3.6 punti (esatto), ma pari con il match parziale (0.926 vs 0.925, non testato col bootstrap)
 - Per Gemini pesa di più il tipo (+3.3 ignorandolo, +2.2 con confini approssimati); per osiria pesano di più i confini (+4.9 contro +3.0)
 - MISC resta il tipo più debole per tutti gli LLM (precision ~0.5); senza MISC tutti gli LLM stanno tra 0.92 e 0.95
+- BERT ft WikiNEuRal vs prompting: +6.9 su Gemini zero-shot [+5.1, +8.8] e +5.9 su few-shot [+4.1, +7.7] (500 frasi); senza MISC +3.7 [+2.2, +5.3] e +3.1 [+1.7, +4.6]. Vs nickprock +0.4 [-0.1, +1.1]: parità statistica. Sulle 300 frasi: +10.8 vs Groq zero-shot e +8.8 vs Groq few-shot. Il vantaggio di nickprock è quindi riproducibile con un training in-domain documentato e senza sovrapposizione esatta col test
 
 ## Analisi degli errori (src/analisi_errori.py)
 - Groq zero-shot, 300 frasi: 540 corrette, 40 in più rispetto al gold, 31 tipo sbagliato, 18 confini, 8 confini+tipo, 9 mancanti. Confusione dominante LOC -> MISC (13), poi LOC -> ORG (4), MISC -> PER (3), MISC -> ORG (3)
 - Famiglie di errori degli LLM: (1) MISC su parole comuni o aggettivi (visigota, settimana santa, clinamen, anagrafe pubblica degli eletti); (2) convenzioni di confine del gold e titoli troncati, dove il modello è più sensato; (3) ambiguità di tipo
 - nickprock, 500 frasi: 979 corrette, 12 tipo, 9 confini, 7 in più, 3 confini+tipo, 6 mancanti. Errori di confine da artefatti del modello (tag di luogo su "?" e su "e": "Port-Cros ?", "Maine e")
+- BERT ft WikiNEuRal, 500 frasi: 984 corrette, 9 tipo, 8 confini, 7 in più, 3 confini+tipo, 6 mancanti. Profilo quasi identico a nickprock: stesse convenzioni apprese. Casi ambigui del gold (Regan, RAM); confini (Port-Cros ?, Maine e Loira); in alcuni casi il modello è più completo del gold (Lo squalo ( Jaws ) contro "Lo", Crist di Cynewulf contro "Crist")
 - osiria, 500 frasi: 910 corrette, 60 in più (nomi comuni: partito, repubblica, elezioni), 51 confini, 31 tipo, 10 confini+tipo, 6 mancanti. LOC -> MISC (9), ORG -> MISC (5)
 - Errori condivisi da tutti i sistemi (Regan, RAM, "I" MISC mancante): candidati a errori del gold
 
+## Fine-tuning encoder su WikiNEuRal (src/addestra_ft.py)
+- Modello: dbmdz/bert-base-italian-cased + testa di token classification a 9 tag BIO; addestrato su train_it (88.400 frasi), validazione su 2.000 frasi di val_it, test mai toccato
+- Protocollo: max_len 384 (1 frase troncata su 88.400), primo subword etichettato e resto -100, batch 32, lr 3e-5, 4 epoche, warmup 10%, early stopping (patience 2) su F1 entità seqeval; bf16 su RTX 4060 da 8 GB
+- Tempi: ~6,3 min/epoca di training + ~40 s di validazione; 25 min per il run completo; ~240 frasi/s
+- Validazione (2.000 frasi): F1 0.937 -> 0.947 -> 0.950 -> 0.955 (epoche 1-4); migliore epoca 4, ancora in crescita
+- Test 500: F1 0.972 [0.961, 0.982], senza MISC 0.983 [0.974, 0.990], parziale 0.980, solo confini 0.981; per tipo PER 0.986, LOC 0.981, ORG 0.974, MISC 0.891
+- Bootstrap: vs nickprock +0.004 [-0.001, +0.011] (parità); vs Gemini zero +0.069 [+0.051, +0.088]; vs Gemini few +0.059 [+0.041, +0.077]; vs osiria +0.095 [+0.075, +0.119]. Senza MISC: vs nickprock +0.005 [-0.001, +0.012]; vs Gemini zero +0.037 [+0.022, +0.053]; vs Gemini few +0.031 [+0.017, +0.046]
+- Prime 300: F1 0.974 [0.959, 0.985], parziale 0.982, solo confini 0.982; vs Groq zero +0.108 [+0.082, +0.135], vs Groq few +0.088 [+0.064, +0.111]
+- Controlli di validità: 0 delle 500 frasi di test presenti in train_it o val_it; 0 frasi in comune train/val; 0 duplicati interni al train; 0 entità non allineate in inferenza
+- Lettura: il modello eguaglia nickprock (0.972 vs 0.967) con un training in-domain documentato e senza sovrapposizione esatta col test; il vantaggio di nickprock è quindi spiegabile con l'addestramento supervisionato, non con un modello migliore. Rispetto al prompting +5,9/+6,9 punti, ma senza MISC il divario scende a +3,1/+3,7
+- Caveat: una sola seed; pretraining BERT su Wikipedia italiana, stessa fonte di WikiNEuRal (overlap non verificabile); F1 validazione < test perché il test contiene solo frasi con almeno un'entità; gold rumoroso
+- Prossimi passi: seed 1 e 2 (media ± ds); run a 6 epoche per la saturazione; curva F1 vs dimensione del training (500, 1k, 2k, 5k, 10k, 20k, 44k, 88k; sottoinsiemi annidati con subset_seed fisso, 3 seed)
+
 ## Cautele e limiti da dichiarare
 - nickprock: vantaggio "in casa", scheda incoerente, possibile sovrapposizione train/test, mappatura a 4 tipi
-- 15 confronti simultanei a livello 95%: qualche intervallo è al limite (Gemini few-shot vs osiria su 300, zero-shot vs osiria su 500, zero vs few Gemini su 500)
+- Confronti multipli a livello 95% (15 tra i sistemi a prompting, più quelli del fine-tuning): qualche intervallo è al limite (Gemini few-shot vs osiria su 300, zero-shot vs osiria su 500, zero vs few Gemini su 500); nessuna correzione per test multipli
 - IC solo sulle frasi; una sola scelta di esempi few-shot (seed 11); una sola esecuzione per configurazione
 - Gold semi-automatico e incoerente: il valore assoluto dell'F1 con match esatto ha un tetto
 - Sottoinsieme senza frasi prive di entità: non misuro le entità inventate in quel caso
 - Regole di allineamento (scarto di sovrapposte e assenti; secondo tentativo senza maiuscole) leggermente favorevoli ai modelli
 - Confronto tra famiglie di sistemi non controllato (architettura, dati, conversione, quote)
+- BERT ft: una sola seed (varianza del fine-tuning non ancora stimata); pretraining su Wikipedia italiana, stessa fonte del dataset (overlap non verificabile); F1 di validazione non confrontabile con il test (il val contiene anche frasi senza entità, il test no)
+- Il confronto con nickprock ora è controllato: il nostro modello è addestrato su train_it documentato, con 0 sovrapposizioni esatte col test; resta non verificabile la sovrapposizione del pretraining
 
 ## Da fare
 - [ ] Decidere se fare few_shot_regole (dev 50 frasi con Gemini, poi 300 frasi sul test); controllare che few_shot non cambi (stessa lunghezza del prompt prima e dopo la modifica di prompts.py)
