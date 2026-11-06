@@ -158,3 +158,81 @@
 - Progetto in gruppo con un'altra persona
 - Coppie di entità adiacenti dello stesso tipo nel gold (B- B-, src/controlla_b_consecutivi.py, 500 frasi): 5 coppie (ID 9195 Lo|squalo, 9295 Mondiali|2006, 5539 Nord|Europa, 4563 Ray-Ban|Aviator, 9038 Baja|California), tutte plausibilmente un'unica entità. Tetto di F1 per un sistema ideale con lettura naturale ~0.993 (stima: 5 coppie = 5 predizioni in più e 10 entità gold mancanti su 1014); effetto di circa mezzo punto, non spiega i divari tra sistemi
 - Mantenere il gold com'è (nessuna correzione), citare come esempio di rumore
+
+## Regole d'esame (dal programma ufficiale del corso)
+- Due modalità: (a) progetto approvato dal docente + relazione di almeno 10 pagine, discussa all'orale con qualche domanda generale sul programma; (b) colloquio classico con almeno 3 domande
+- Per il massimo dei voti la relazione deve contenere **analisi critica del problema e della soluzione** e una **valutazione adeguata della soluzione**; all'orale contano chiarezza sui temi e terminologia corretta
+- La relazione va inviata al docente **almeno 7 giorni prima dell'appello**: per il 17 dicembre la scadenza è il **10 dicembre**
+- **Iscrizione obbligatoria** con procedura online (Almaesami): da fare appena possibile, non il giorno prima
+
+## 6 novembre
+
+- Errori condivisi ricalcolati includendo il BERT fine-tuned (src/errori_condivisi.py, 5 sistemi, 500 frasi): 854/1014 entità gold (84.2%) trovate da tutti; 14 (1.4%) da nessuno; distribuzione 0:14, 1:6, 2:25, 3:42, 4:73, 5:854. Rispetto ai 4 sistemi di ottobre (855 da tutti, 16 da nessuno) il modello supervisionato recupera solo 2 entità: "Baja" e "California" (ID 9038), che il gold separa in due LOC adiacenti. Il grosso delle entità che nessuno trova resta tale: non è rumore recuperabile con più supervisione, ma casi ambigui o errori del gold
+- Il modello è l'unico a trovare 2 entità su 1014: nessun caso in cui un LLM batte tutti gli altri da solo. Conferma che il vantaggio del fine-tuning non sta nel recuperare entità rare, ma nella precisione su PER/LOC/ORG e in MISC
+- Decisione sul protocollo: 3 seed su tutte le taglie; epoche decise dal run diagnostico a 6 epoche (in corso). Curva di apprendimento valutata sia su validazione (2000 frasi) sia sul test 500 del checkpoint migliore, con selezione solo su validazione
+
+## Piano per la consegna (aggiornato al 6 novembre)
+Deadline confermate: relazione entro il **10 dicembre**, appello **17 dicembre**. Stop esperimenti: **metà novembre**. Il "Da fare" sopra è storico (date di ottobre): questo è il piano operativo aggiornato.
+
+### Decisioni sul protocollo (delegate, 6 novembre)
+- **Seed**: 3 seed (0, 1, 2) su tutte le taglie, così ogni punto della curva ha media ± ds. Il seed 0 a 4 epoche resta come riferimento storico, ma la tabella finale usa lo stesso protocollo per tutti i seed
+- **Epoche**: run diagnostico a 6 epoche (seed 0, in corso). Se la val migliora ancora dopo la 4ª, il protocollo definitivo diventa 6 epoche con early stopping (patience 2); se satura alla 4ª, si tengono 4 epoche e il run a 6 resta come ablazione sulla durata dell'addestramento da riportare in relazione
+- **Valutazione della curva**: F1 su validazione (2000 frasi, già calcolato a ogni epoca) **e** F1 sul test 500 del checkpoint migliore, perché è lo stesso benchmark dei baseline a prompting. Il test non viene usato per scegliere nulla: la selezione del checkpoint è solo su validazione
+- **Costo stimato**: ~3,5 h con 4 epoche, ~5,5-6 h con 6 epoche (24 run totali: 8 taglie × 3 seed). Fattibile in una notte
+
+### Esperimenti rimanenti
+- [x] **Run a 6 epoche** (seed 0) per verificare la saturazione: in corso, log in /tmp/opencode/ft_full_s0_e6.log
+- [ ] **Seed 1 e 2** al protocollo scelto: ~50 min (4 ep.) o ~80 min (6 ep.). Poi valutazione sul test 500 e bootstrap vs nickprock/Gemini; output: media ± ds e tabella definitiva
+- [ ] **Curva di scaling**: n = 500, 1k, 2k, 5k, 10k, 20k, 44k, 88k; sottoinsiemi annidati (subset_seed 0), 3 seed, epoche del protocollo con early stopping. Stima ~3,5-6 h. Output: CSV/JSON con n, seed, F1 val/test, tempo; grafico F1 vs n con IC e linee di riferimento Gemini zero/few-shot; punto di incrocio e saturazione
+- [ ] **Errori condivisi includendo il nuovo modello** (src/errori_condivisi.py): quante entità gold trovate da tutti / da alcuni / da nessuno; aggiornare la sezione del 12 ottobre
+- [ ] (Opzionale) **Griglia lr** 2e-5/3e-5/5e-5 su 20k, 3 epoche, 1 seed: ~20 min, per giustificare la scelta di 3e-5
+- [ ] (Opzionale) **Valutazione su tutto test_it** (11.069 frasi) del modello finale: IC più stretto e controllo di robustezza; ~2-3 min di inferenza
+- [ ] **Freeze degli esperimenti entro il 13-14 novembre**: da lì in poi solo analisi, figure e scrittura
+
+### Analisi e figure
+- [ ] Tabella finale 500 frasi con media ± ds sui seed (P, R, F1, senza MISC, parziale, solo confini)
+- [ ] Tabella per tipo (PER, LOC, ORG, MISC) con IC
+- [ ] Figura curva di apprendimento (F1 vs n) con linee di riferimento Gemini zero/few-shot
+- [ ] Figura errori per categoria (corretta, tipo, confini, in più, mancante, confini+tipo) per i sistemi principali
+- [ ] Eventuale forest plot delle differenze bootstrap vs nickprock e Gemini
+- [ ] Ispezionare le assenze di Gemini (4 zero-shot su 500, 2 few-shot su 300), ancora aperte
+- [ ] Verificare nella scheda del dataset il metodo di annotazione e citarlo
+- [ ] Discussione del rumore del gold: casi condivisi e casi in cui il modello è più completo del gold
+
+### Relazione (almeno 10 pagine, struttura già in note.md)
+- **Formato deciso**: italiano, PDF. Sorgente `report/relazione.md`, foglio di stile `report/stile.css`, compilazione con `.venv/bin/python src/compila_relazione.py` (Markdown → HTML → PDF con WeasyPrint; niente LaTeX né sudo). La macchina non ha pdflatex/pandoc/typst
+- **Stato al 6 novembre**: scheletro completo, 13 pagine. Sezioni 1-4 scritte per intero (introduzione, dati, metodo, protocollo di valutazione); sezioni 5-8 con i numeri del seed 0 e i TODO per media ± ds e curva; bibliografia e appendice di riproducibilità presenti
+- [x] Sezione 1 Introduzione: obiettivi, domande di ricerca (prompting vs supervised in-domain), contributi
+- [ ] Sezione 2 Dataset: WikiNEuRal, split, sottoinsiemi, controllo sovrapposizioni, rumore del gold
+- [ ] Sezione 3 Metodo: prompt zero/few-shot, modelli pubblici, fine-tuning (tokenizzazione, label BIO, iperparametri, seed, hardware), parsing e allineamento
+- [ ] Sezione 4 Valutazione: seqeval, match esatto/parziale/solo confini, senza MISC, bootstrap accoppiato, confronti multipli
+- [ ] Sezione 5 Risultati: tabelle 500/300, per tipo, curva di scaling, costi e tempi
+- [ ] Sezione 6 Analisi errori: categorie automatiche, errori condivisi, esempi qualitativi
+- [ ] Sezione 7 Discussione e limiti: vantaggio in-domain, pretraining Wikipedia, gold rumoroso, poche seed, test filtrato, generalizzabilità
+- [ ] Sezione 8 Conclusioni e sviluppi futuri
+- [ ] Bibliografia: WikiNEuRal, BERT, seqeval, Gemini/Groq, schede dei modelli, bootstrap
+- [ ] Appendice riproducibilità: comandi, versioni (torch 2.15.0+cu132, transformers 5.19.0), seed, struttura del repo
+- [ ] Revisione finale dei numeri: ogni valore nel testo deve coincidere con tabelle e JSONL
+
+### Logistica
+- [ ] Verificare su Almaesami data e iscrizione al 17 dicembre
+- [ ] Verificare canale e formato di consegna della relazione (PDF? LaTeX? Moodle/email?)
+- [ ] Coordinare con l'altra persona del gruppo: divisione sezioni, revisione incrociata, nomi
+- [ ] Controllare almeno 10 pagine e il formato richiesto
+- [ ] Preparare eventuale presentazione orale e ripasso del programma
+- [ ] Archiviare codice, checkpoint migliore, output JSONL e un README con i comandi
+
+### Calendario indicativo
+- 6-8 nov: seed 1-2, errori condivisi, decisione sulle epoche
+- 9-11 nov: run a 6 epoche + curva di scaling (GPU)
+- 12-13 nov: chiusura esperimenti, tabelle e figure finali
+- 14-23 nov: bozza sezioni 1-5
+- 24-30 nov: sezioni 6-8, figure, bibliografia
+- 1-5 dic: revisione di gruppo e coerenza dei numeri
+- 6-9 dic: proofread, formato, pagina minima, appendice
+- 10 dic: invio
+- 11-16 dic: eventuale presentazione orale e ripasso
+- 17 dic: appello
+
+### Percorso minimo se il tempo stringe
+- Seed 1-2 + errori condivisi + curva di scaling ridotta (500, 2k, 10k, 88k × 2 seed) + relazione. Tagliare: 6 epoche, griglia lr, test_it completo, figure opzionali.

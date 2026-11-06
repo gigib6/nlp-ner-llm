@@ -1,4 +1,5 @@
 import json
+from collections import Counter
 
 from allinea import risposta_a_tag
 from bio import ETICHETTE, entita_da_tag
@@ -6,6 +7,7 @@ from bio import ETICHETTE, entita_da_tag
 N = 500
 DATI = "data/test_subset.jsonl"
 SISTEMI = {
+    "bert_ft": "outputs/test_fine_tuned_wikineural_s0.jsonl",
     "gemini_zero": "outputs/test_zero_shot_gemini-3.1-flash-lite.jsonl",
     "gemini_few": "outputs/test_few_shot_gemini-3.1-flash-lite.jsonl",
     "nickprock": "outputs/test_fine_tuned_nickprock.jsonl",
@@ -33,26 +35,38 @@ def predizioni(file):
 
 
 pred = {nome: predizioni(f) for nome, f in SISTEMI.items()}
+n_sistemi = len(pred)
 
-totale = sbagliate_da_tutti = 0
-sbagliate_da_nessuno = 0
-esempi = []
+totale = 0
+distribuzione = Counter()
+solo_bert = []
+nessuno = []
 for i in ids:
     toks = dati[i]["tokens"]
     g_tag = [ETICHETTE[t] for t in dati[i]["ner_tags"]]
     gold = [(x, y, ty) for _, ty, x, y in entita_da_tag(toks, g_tag)]
     for x, y, ty in gold:
         totale += 1
-        trovate = sum((x, y, ty) in pred[n][i] for n in pred)
-        if trovate == 0:
-            sbagliate_da_tutti += 1
-            esempi.append((i, " ".join(toks[x:y]), ty))
-        if trovate == len(pred):
-            sbagliate_da_nessuno += 1
+        trovata = {n for n in pred if (x, y, ty) in pred[n][i]}
+        distribuzione[len(trovata)] += 1
+        if not trovata:
+            nessuno.append((i, " ".join(toks[x:y]), ty))
+        elif trovata == {"bert_ft"}:
+            solo_bert.append((i, " ".join(toks[x:y]), ty))
 
+print(f"Sistemi: {', '.join(pred)}")
 print(f"Entità gold: {totale}")
-print(f"Trovate (match esatto) da tutti e 4 i sistemi: {sbagliate_da_nessuno} ({sbagliate_da_nessuno / totale:.1%})")
-print(f"Non trovate da nessuno dei 4 sistemi: {sbagliate_da_tutti} ({sbagliate_da_tutti / totale:.1%})")
-print("\nEsempi di entità gold non trovate da nessun sistema:")
-for i, testo, ty in esempi:
+print(f"Trovate da tutti e {n_sistemi}: {distribuzione[n_sistemi]} "
+      f"({distribuzione[n_sistemi] / totale:.1%})")
+print(f"Non trovate da nessuno: {distribuzione[0]} ({distribuzione[0] / totale:.1%})")
+print("\nDistribuzione per numero di sistemi che trovano l'entità:")
+for k in range(n_sistemi + 1):
+    print(f"  {k} sistemi: {distribuzione[k]:4d} ({distribuzione[k] / totale:5.1%})")
+
+print(f"\nTrovate solo dal BERT fine-tuned ({len(solo_bert)}):")
+for i, testo, ty in solo_bert[:20]:
+    print(f"  ID {i}: '{testo}' [{ty}]")
+
+print(f"\nNon trovate da nessun sistema ({len(nessuno)}):")
+for i, testo, ty in nessuno:
     print(f"  ID {i}: '{testo}' [{ty}]")

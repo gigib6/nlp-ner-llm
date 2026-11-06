@@ -3,3 +3,4 @@
 __pycache__/
 .venv-old-py314/
 modelli/
+logs_ft/

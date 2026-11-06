@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Relazione</title>
+<style>@page {
+  size: A4;
+  margin: 2.3cm 2.1cm 2.3cm 2.1cm;
+  @bottom-center {
+    content: counter(page);
+    font-family: "Liberation Sans", sans-serif;
+    font-size: 8.5pt;
+    color: #555;
+  }
+  @top-right {
+    content: "Prompting vs fine-tuning per il NER in italiano";
+    font-family: "Liberation Sans", sans-serif;
+    font-size: 7.5pt;
+    color: #888;
+  }
+}
+
+@page :first {
+  margin: 0;
+  @bottom-center { content: none; }
+  @top-right { content: none; }
+}
+
+html { font-size: 10.4pt; }
+
+body {
+  font-family: "Liberation Serif", "Noto Serif", serif;
+  line-height: 1.42;
+  text-align: justify;
+  hyphens: auto;
+  color: #111;
+}
+
+h1, h2, h3, h4 {
+  font-family: "Liberation Sans", sans-serif;
+  line-height: 1.2;
+  color: #1a202c;
+  page-break-after: avoid;
+}
+
+h2 {
+  font-size: 15pt;
+  margin: 1.5em 0 0.5em;
+  border-bottom: 1.1pt solid #2b6cb0;
+  padding-bottom: 0.15em;
+}
+
+h3 { font-size: 11.8pt; margin: 1.1em 0 0.35em; }
+h4 { font-size: 10.4pt; margin: 0.9em 0 0.25em; }
+
+p { margin: 0 0 0.55em; }
+ul, ol { margin: 0.2em 0 0.6em 1.4em; padding: 0; }
+li { margin-bottom: 0.18em; }
+
+/* ---------- copertina ---------- */
+.copertina {
+  page-break-after: always;
+  height: 29.7cm;
+  box-sizing: border-box;
+  padding: 2.6cm 2.4cm;
+  text-align: center;
+  border-top: 2.5pt solid #2b6cb0;
+}
+.copertina .ateneo { font-family: "Liberation Sans", sans-serif; font-size: 13pt; letter-spacing: 0.03em; }
+.copertina .corso { font-family: "Liberation Sans", sans-serif; font-size: 11pt; margin-top: 0.25em; color: #333; }
+.copertina hr { margin: 1.6cm auto; width: 45%; border: none; border-top: 0.6pt solid #999; }
+.copertina h1 {
+  font-size: 22pt;
+  margin: 0 0 0.3cm;
+  border: none;
+  color: #1a202c;
+}
+.copertina .sottotitolo { font-size: 12pt; color: #444; margin-bottom: 1.6cm; }
+.copertina .meta { font-size: 10.5pt; text-align: left; margin: 0 auto; width: 11.5cm; line-height: 1.7; }
+.copertina .meta b { font-family: "Liberation Sans", sans-serif; font-weight: normal; color: #555; }
+.copertina .anno { margin-top: 2.2cm; font-size: 10pt; color: #555; }
+
+/* ---------- indice ---------- */
+.toc { page-break-after: always; }
+.toc ul { list-style: none; margin: 0; padding: 0; }
+.toc > ul > li { margin-top: 0.35em; font-family: "Liberation Sans", sans-serif; font-size: 10pt; }
+.toc ul ul { margin-left: 1.1em; font-size: 9.4pt; }
+.toc ul ul li { font-family: "Liberation Serif", serif; }
+.toc a { color: #111; text-decoration: none; }
+.toc a::after {
+  content: " " leader(".") " " target-counter(attr(href), page);
+  color: #444;
+}
+.toc h2 { border: none; margin-top: 0; }
+
+/* ---------- tabelle ---------- */
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.6em 0 0.9em;
+  font-size: 8.9pt;
+  font-family: "Liberation Sans", sans-serif;
+  page-break-inside: avoid;
+}
+thead { border-top: 1.1pt solid #222; border-bottom: 0.6pt solid #222; }
+tbody tr:last-child { border-bottom: 1.1pt solid #222; }
+th { padding: 0.28em 0.35em; text-align: left; font-weight: bold; }
+td { padding: 0.24em 0.35em; }
+tbody tr:nth-child(even) { background: #f4f6f8; }
+td.num, th.num { text-align: right; }
+
+.didascalia {
+  font-family: "Liberation Sans", sans-serif;
+  font-size: 8.6pt;
+  color: #333;
+  margin: -0.55em 0 1em;
+  text-align: left;
+}
+.didascalia b { color: #111; }
+
+/* ---------- figure ---------- */
+figure {
+  margin: 0.8em 0 1em;
+  text-align: center;
+  page-break-inside: avoid;
+}
+figure img { max-width: 100%; }
+figcaption {
+  font-family: "Liberation Sans", sans-serif;
+  font-size: 8.6pt;
+  color: #333;
+  margin-top: 0.35em;
+  text-align: left;
+}
+figcaption b { color: #111; }
+
+/* ---------- codice ---------- */
+code {
+  font-family: "Liberation Mono", monospace;
+  font-size: 8.6pt;
+  background: #f2f4f6;
+  padding: 0 0.15em;
+}
+pre {
+  background: #f5f7f9;
+  border-left: 2pt solid #2b6cb0;
+  padding: 0.5em 0.7em;
+  font-size: 8.3pt;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+  page-break-inside: avoid;
+}
+pre code { background: none; padding: 0; }
+
+/* ---------- box ---------- */
+.nota {
+  background: #f7fafc;
+  border: 0.6pt solid #cbd5e0;
+  border-left: 2.5pt solid #2b6cb0;
+  padding: 0.5em 0.8em;
+  margin: 0.8em 0;
+  font-size: 9.4pt;
+  page-break-inside: avoid;
+}
+
+/* ---------- bibliografia ---------- */
+.bibliografia p {
+  padding-left: 1.8em;
+  text-indent: -1.8em;
+  font-size: 9.3pt;
+  margin-bottom: 0.45em;
+}
+
+/* ---------- evita orfani ---------- */
+h2 + p, h3 + p { page-break-before: avoid; }
+</style>
+</head>
+<body>
+<div class="copertina">
+<div class="ateneo">ALMA MATER STUDIORUM &middot; UNIVERSIT&Agrave; DI BOLOGNA</div>
+<div class="corso">Corso di Laurea Magistrale in Informatica</div>
+<hr>
+<h1>Prompting e fine-tuning per il riconoscimento di entit&agrave; nominate in italiano</h1>
+<div class="sottotitolo">Confronto controllato su WikiNEuRal: quanto aggiunge l'addestramento supervisionato in-domain?</div>
+<div class="meta">
+<p><b>Insegnamento:</b> Natural Language Processing</p>
+<p><b>Anno accademico:</b> 2025/2026</p>
+<p><b>Studente:</b> Luigi Botrugno</p>
+<p><b>Docente:</b> ________________________________</p>
+<p><b>Appello:</b> 17 dicembre 2026</p>
+</div>
+<div class="anno">Relazione di progetto</div>
+</div>
+
+<div class="toc"><span class="toctitle">Indice</span><ul>
+<li><a href="#11-domande-di-ricerca">1.1 Domande di ricerca</a></li>
+<li><a href="#12-contributi">1.2 Contributi</a></li>
+<li><a href="#21-wikineural">2.1 WikiNEuRal</a></li>
+<li><a href="#22-il-benchmark-di-test">2.2 Il benchmark di test</a></li>
+<li><a href="#23-sottoinsiemi-di-sviluppo">2.3 Sottoinsiemi di sviluppo</a></li>
+<li><a href="#24-controlli-di-validita">2.4 Controlli di validità</a></li>
+<li><a href="#25-rumore-dellannotazione">2.5 Rumore dell'annotazione</a></li>
+<li><a href="#31-prompting">3.1 Prompting</a></li>
+<li><a href="#32-fine-tuning-dellencoder">3.2 Fine-tuning dell'encoder</a></li>
+<li><a href="#33-modelli-pubblici-di-riferimento">3.3 Modelli pubblici di riferimento</a></li>
+<li><a href="#34-parsing-e-allineamento">3.4 Parsing e allineamento</a></li>
+<li><a href="#41-metriche">4.1 Metriche</a></li>
+<li><a href="#42-varianti">4.2 Varianti</a></li>
+<li><a href="#43-bootstrap-accoppiato">4.3 Bootstrap accoppiato</a></li>
+<li><a href="#44-confronti-multipli">4.4 Confronti multipli</a></li>
+<li><a href="#51-confronto-principale">5.1 Confronto principale</a></li>
+<li><a href="#52-risultati-per-tipo">5.2 Risultati per tipo</a></li>
+<li><a href="#53-sistemi-a-confronto-sulle-stesse-300-frasi">5.3 Sistemi a confronto sulle stesse 300 frasi</a></li>
+<li><a href="#54-curva-di-apprendimento">5.4 Curva di apprendimento</a></li>
+<li><a href="#55-costi">5.5 Costi</a></li>
+<li><a href="#61-categorie-automatiche">6.1 Categorie automatiche</a></li>
+<li><a href="#62-errori-condivisi">6.2 Errori condivisi</a></li>
+<li><a href="#63-esempi-qualitativi">6.3 Esempi qualitativi</a></li>
+<li><a href="#71-che-cosa-misura-davvero-il-confronto">7.1 Che cosa misura davvero il confronto</a></li>
+<li><a href="#72-validita-interna">7.2 Validità interna</a></li>
+<li><a href="#73-validita-esterna">7.3 Validità esterna</a></li>
+<li><a href="#74-limiti-del-fine-tuning">7.4 Limiti del fine-tuning</a></li>
+</ul>
+</div>
+<h1 id="1-introduzione">1. Introduzione</h1>
+<p>Il riconoscimento di entità nominate (NER) consiste nell'individuare in un testo le menzioni di entità e nel classificarle in categorie predefinite, tipicamente persona (PER), organizzazione (ORG), luogo (LOC) e altro (MISC). È un compito di etichettatura di sequenze: ogni token riceve un'etichetta e la valutazione avviene a livello di entità, non di token. Lo schema adottato in questo lavoro è il BIO, in cui <code>B-</code> apre un'entità, <code>I-</code> la continua e <code>O</code> indica l'esterno.</p>
+<p>Negli ultimi anni il modo di affrontare il NER si è diviso in due famiglie. La prima è il <strong>fine-tuning supervisionato</strong> di un encoder pre-addestrato su un dataset annotato: il modello impara la nozione di entità dai dati e produce direttamente le etichette. La seconda è il <strong>prompting</strong> di un modello linguistico di grandi dimensioni: si descrive il compito in linguaggio naturale, eventualmente si forniscono alcuni esempi, e si legge la risposta generata. La seconda famiglia promette di risolvere il compito senza dati annotati, la prima richiede annotazioni ma produce modelli piccoli, veloci ed economici.</p>
+<p>La domanda che questo progetto affronta è concreta: <strong>su un benchmark italiano fisso, quanto vale l'addestramento supervisionato in-domain rispetto al prompting, e il divario è abbastanza solido da sopravvivere a un'analisi statistica e a un'analisi degli errori?</strong> La domanda è interessante perché il confronto tra le due famiglie è spesso fatto in modo non controllato: modelli diversi, dati diversi, metriche diverse. Qui invece tutti i sistemi sono valutati sulle stesse 500 frasi, con la stessa funzione di valutazione e con la stessa procedura di parsing.</p>
+<h2 id="11-domande-di-ricerca">1.1 Domande di ricerca</h2>
+<p>Il lavoro è organizzato intorno a cinque domande.</p>
+<ol>
+<li><strong>RQ1.</strong> Quanto è difficile WikiNEuRal per un modello a prompting zero-shot e few-shot in italiano, e quanto aiutano gli esempi?</li>
+<li><strong>RQ2.</strong> Quanto aggiunge il fine-tuning di un encoder italiano addestrato sullo split di training ufficiale, e la differenza è statisticamente significativa?</li>
+<li><strong>RQ3.</strong> Il vantaggio del fine-tuning sopravvive se si rimuove <code>MISC</code>, il tipo più eterogeneo e più rumoroso?</li>
+<li><strong>RQ4.</strong> Come cambia la qualità del fine-tuning al crescere della quantità di dati di addestramento?</li>
+<li><strong>RQ5.</strong> I due approcci sbagliano le stesse cose, o hanno profili di errore diversi?</li>
+</ol>
+<h2 id="12-contributi">1.2 Contributi</h2>
+<p>I contributi principali sono cinque.</p>
+<ul>
+<li>Un <strong>benchmark controllato</strong> di 500 frasi estratte da <code>test_it</code> di WikiNEuRal, con ordine casuale e con la verifica esplicita che nessuna frase compaia in <code>train_it</code> o <code>val_it</code>.</li>
+<li>La valutazione di <strong>due famiglie di modelli</strong> sulle stesse frasi: prompting zero-shot e few-shot (Gemini 3.1 Flash Lite, Groq GPT-OSS 120B) e modelli supervisionati (un BERT italiano fine-tuned da noi, più due modelli pubblici usati come riferimento).</li>
+<li>Un confronto <strong>statisticamente fondato</strong>: intervalli di confidenza bootstrap e test accoppiato per frase, invece del solo confronto puntuale degli F1.</li>
+<li>Una <strong>curva di apprendimento</strong> che misura l'F1 al crescere del training set, da 500 a 88.400 frasi, con tre seed per taglia.</li>
+<li>Un'<strong>analisi degli errori</strong> automatica e riproducibile: categorie di errore, matrici di confusione, entità condivise e non condivise tra sistemi, con una discussione esplicita del rumore dell'annotazione.</li>
+</ul>
+<h1 id="2-dati">2. Dati</h1>
+<h2 id="21-wikineural">2.1 WikiNEuRal</h2>
+<p>WikiNEuRal è un dataset multilingue per il NER costruito a partire da Wikipedia e pubblicato su Hugging Face come <code>Babelscape/wikineural</code>. La versione italiana è suddivisa in tre split: <code>train_it</code> con 88.400 frasi, <code>val_it</code> con 11.050 e <code>test_it</code> con 11.069. Le frasi sono brevi (in media circa 28 token) e lo schema di annotazione è BIO a nove etichette: <code>O</code>, <code>B-PER</code>, <code>I-PER</code>, <code>B-ORG</code>, <code>I-ORG</code>, <code>B-LOC</code>, <code>I-LOC</code>, <code>B-MISC</code>, <code>I-MISC</code>. Circa l'88% dei token è esterno, quindi il compito è relativamente sparso: la maggior parte dei token non è un'entità.</p>
+<p>L'annotazione è di tipo semi-automatico: le entità sono propagate da risorse esistenti e allineate su Wikipedia. Questa origine ha due conseguenze che vanno tenute presenti in tutta la valutazione. La prima è che il gold contiene <strong>rumore</strong>: casi in cui il confine dell'entità è discusso, casi in cui il tipo è ambiguo, casi in cui un titolo è annotato solo in parte. La seconda è che il test non è un campione "pulito" di lingua generale, ma un campione di frasi enciclopediche con convenzioni di annotazione specifiche.</p>
+<h2 id="22-il-benchmark-di-test">2.2 Il benchmark di test</h2>
+<p>Il confronto usa un sottoinsieme fisso di 500 frasi di <code>test_it</code>, estratte con seed 42 e mescolate in modo che ogni prefisso (per esempio le prime 300 frasi) sia a sua volta un campione casuale. Il sottoinsieme contiene 1.014 entità secondo la valutazione a livello di entità: 452 LOC, 363 PER, 122 MISC e 77 ORG. La distribuzione è fortemente sbilanciata: ORG è poco frequente, quindi il suo F1 è più rumoroso, mentre MISC è raro ma eterogeneo (opere, programmi televisivi, missioni, eventi).</p>
+<p>Una scelta metodologica importante: <strong>tutte le frasi del sottoinsieme contengono almeno un'entità</strong>. Questo rende il benchmark più difficile e più informativo del test completo, ma ha un effetto preciso sulla precisione: non ci sono frasi senza entità su cui misurare le allucinazioni, quindi la precisione risulta ottimistica rispetto a un campione arbitrario di testo. Il limite è dichiarato e discusso nella Sezione 7.</p>
+<h2 id="23-sottoinsiemi-di-sviluppo">2.3 Sottoinsiemi di sviluppo</h2>
+<p>I prompt sono stati sviluppati su un dev set di 50 frasi estratte da <code>val_it</code> (seed 7), mai usato per la valutazione finale. Gli esempi del few-shot sono 8 frasi di <code>train_it</code> (seed 11), due per tipo, scelte tra frasi di 8–25 token con un filtro dichiarato: ogni entità dell'esempio deve iniziare con maiuscola o cifra. Il filtro è stato introdotto dopo che una prima selezione aveva incluso un esempio rumoroso, in cui "Resistenza" e "francese" erano annotati come due MISC separati.</p>
+<h2 id="24-controlli-di-validita">2.4 Controlli di validità</h2>
+<p>Prima di addestrare qualsiasi modello ho verificato che il benchmark non fosse contaminato:</p>
+<ul>
+<li><strong>0</strong> delle 500 frasi di test compare in <code>train_it</code> o in <code>val_it</code>;</li>
+<li><strong>0</strong> frasi sono condivise tra <code>train_it</code> e <code>val_it</code>;</li>
+<li><strong>0</strong> duplicati interni a <code>train_it</code>.</li>
+</ul>
+<p>La verifica è fatta sull'uguaglianza esatta della sequenza di token. Non può escludere la sovrapposizione "concettuale" tra il pre-training di un encoder (che ha visto Wikipedia italiana) e WikiNEuRal, che è costruito da Wikipedia: è un limite non eliminabile con i dati disponibili e viene discusso nella Sezione 7.</p>
+<p>Ho inoltre misurato la lunghezza in subword. Il massimo è 425 subword, il 99° percentile 91 e il 99,9° percentile 132. Con <code>max_len = 384</code> viene troncata <strong>una sola frase</strong> su 88.400, quindi il troncamento non è un fattore confondente.</p>
+<h2 id="25-rumore-dellannotazione">2.5 Rumore dell'annotazione</h2>
+<p>Il rumore del gold non è un dettaglio: limita il massimo F1 raggiungibile e rende ambigua l'interpretazione degli errori. I casi osservati nel benchmark sono di quattro tipi.</p>
+<ul>
+<li><strong>Entità adiacenti dello stesso tipo</strong> annotate con due <code>B-</code> invece di <code>B-</code> e <code>I-</code>: 5 coppie su 500 frasi (per esempio "Lo" | "squalo", "Ray-Ban" | "Aviator", "Baja" | "California"). Un sistema che legge il testo come un'unica entità viene penalizzato pur essendo probabilmente più corretto del gold.</li>
+<li><strong>Titoli annotati solo nella prima parola</strong>: "Lo squalo (Jaws)" è annotato come "Lo", "I" da solo, "Prima" per "Prima e Seconda guerra mondiale".</li>
+<li><strong>Confini incoerenti sui prefissi</strong>: "isola di Zanzibar" e "fiume Tago" sono annotati senza prefisso, mentre "castello di Clearwell" e "massacro di Nanchino" lo includono.</li>
+<li><strong>Tipo ambiguo</strong>: "Regan", "RAM", "Peter Pan", "Stadio Olimpico" possono ragionevolmente essere annotati in più modi.</li>
+</ul>
+<p>Una stima del tetto per un sistema ideale che legga il testo in modo naturale è intorno a <strong>0,993</strong> di F1: le 5 coppie adiacenti producono 5 predizioni "in più" e 10 entità gold "mancanti" su 1.014, per un effetto di circa mezzo punto. Non è un tetto esatto, ma basta a dire che differenze di uno o due decimi di punto tra sistemi non sono interpretabili come differenze di qualità.</p>
+<h1 id="3-metodo">3. Metodo</h1>
+<h2 id="31-prompting">3.1 Prompting</h2>
+<p>Il prompt zero-shot descrive il compito, i quattro tipi di entità e il formato di output. La descrizione di MISC è stata scritta osservando gli esempi del dev set, perché è il tipo con i confini concettuali meno netti. Il few-shot aggiunge 8 esempi, due per tipo, nello stesso formato. Entrambi i prompt sono stati <strong>congelati</strong> prima della valutazione sul test: le uniche run sul test sono quelle finali.</p>
+<p>Le frasi sono inviate con i token uniti da spazio, temperatura 0 e output JSON compatto su una riga. I modelli usati sono <code>gemini-3.1-flash-lite</code> (limiti 15 richieste al minuto, 500 al giorno) e, tramite Groq, <code>openai/gpt-oss-120b</code> con <code>reasoning_effort</code> basso (30 richieste al minuto, 1.000 al giorno, 8.000 token al minuto). Le quote di Gemini hanno reso impraticabili i modelli Flash più grandi (5 richieste al minuto, 20 al giorno); Groq è stato valutato sulle prime 300 frasi, Gemini su tutte le 500. I confronti tra sistemi sono sempre fatti sulle stesse frasi, usando l'opzione che limita la valutazione a un prefisso.</p>
+<h2 id="32-fine-tuning-dellencoder">3.2 Fine-tuning dell'encoder</h2>
+<p>Il modello supervisionato è <code>dbmdz/bert-base-italian-cased</code>, un BERT base pre-addestrato su testo italiano, con una testa di token classification a nove etichette. Il protocollo è il seguente.</p>
+<ul>
+<li><strong>Dati</strong>: <code>train_it</code> completo (88.400 frasi); validazione su 2.000 frasi estratte da <code>val_it</code> (seed 123), usate solo per l'early stopping. Il test non viene mai usato per scegliere iperparametri o checkpoint.</li>
+<li><strong>Tokenizzazione</strong>: word-level con <code>is_split_into_words=True</code>, <code>max_len = 384</code>. Il primo subword di ogni parola riceve l'etichetta, i subword successivi ricevono <code>-100</code> e non contribuiscono alla loss. In questo modo una parola produce una sola predizione e la conversione in BIO è banale.</li>
+<li><strong>Ottimizzazione</strong>: AdamW, learning rate 3e-5, weight decay 0,01, schedule lineare con warmup del 10%, gradient clipping a 1,0, batch 32, mixed precision bf16.</li>
+<li><strong>Selezione</strong>: fino a 4 (o 6) epoche, early stopping con patience 2 sull'F1 a livello di entità calcolato sulle 2.000 frasi di validazione. Viene salvato il checkpoint dell'epoca migliore, non l'ultimo.</li>
+<li><strong>Hardware</strong>: una RTX 4060 Laptop da 8 GB. Una epoca richiede circa 6,3 minuti (circa 240 frasi al secondo), quindi un run completo a 4 epoche dura circa 25 minuti.</li>
+</ul>
+<p>I seed sono tre (0, 1, 2) per il risultato principale e per ogni punto della curva di apprendimento. Il seed controlla l'inizializzazione della testa, l'ordine dei batch e il dropout; i sottoinsiemi di training sono annidati (stesso <code>subset_seed</code>), quindi il punto a 5.000 frasi è un prefisso del punto a 10.000 e le differenze lungo la curva riflettono solo la quantità di dati.</p>
+<h2 id="33-modelli-pubblici-di-riferimento">3.3 Modelli pubblici di riferimento</h2>
+<p>Per collocare il risultato in un contesto più ampio ho valutato due modelli fine-tuned disponibili su Hugging Face.</p>
+<ul>
+<li><code>nickprock/bert-italian-finetuned-ner</code>: stesso encoder (<code>dbmdz/bert-base-italian-cased</code>), ma con 33 etichette a grana fine. La scheda dichiara un addestramento su WikiNEuRal a quattro tipi, ma il modello ha un tagset più ricco (MultiNERD con MISC) e i dati effettivi non sono verificabili. È stato valutato mappando tutte le etichette non PER/LOC/ORG su MISC.</li>
+<li><code>osiria/bert-italian-cased-ner</code>: etichette piatte (O, PER, LOC, ORG, MISC), convertite in BIO assumendo che token consecutivi con lo stesso tipo formino una sola entità. Dalla scheda risulta addestrato su WikiNER e su un dataset proprietario, non su WikiNEuRal: è quindi un confronto "fuori casa".</li>
+</ul>
+<p>Questi due modelli non sono il contributo del progetto, ma servono a due scopi: verificare che la pipeline produca numeri plausibili e mostrare che cosa succede quando lo stesso encoder è addestrato su dati diversi.</p>
+<h2 id="34-parsing-e-allineamento">3.4 Parsing e allineamento</h2>
+<p>Le risposte degli LLM sono testo libero e vanno convertite in tag BIO. La procedura è deterministica e vale per tutti i sistemi.</p>
+<ol>
+<li>Si estrae la lista di entità (testo e tipo) dalla risposta JSON.</li>
+<li>Ogni entità è cercata nei token della frase <strong>nell'ordine in cui il modello la elenca</strong>, alla prima occorrenza libera: prima la ricerca esatta, poi ignorando maiuscole e minuscole.</li>
+<li>Le entità il cui testo è presente ma le cui posizioni sono già occupate (annidamenti o doppia etichettatura) e quelle il cui testo non è presente vengono <strong>scartate e contate a parte</strong>, non attribuite arbitrariamente.</li>
+</ol>
+<p>Il conteggio delle entità scartate è riportato insieme ai risultati, perché un sistema che produce molto testo non allineabile non deve essere premiato. Nel benchmark le entità non allineate sono poche: 4 assenze su 500 frasi per Gemini zero-shot, 2 su 300 per Gemini few-shot, 10 su 300 per Groq zero-shot (di cui 8 sovrapposte e 2 assenti). L'ispezione delle due assenze di Groq ha mostrato che non sono invenzioni: una riguarda un'ellissi della coordinazione ("Prima e Seconda guerra mondiale" ricostruita come "Prima guerra mondiale"), l'altra un token con spazi interni ("Ba ' th" scritto "Ba' th").</p>
+<h1 id="4-protocollo-di-valutazione">4. Protocollo di valutazione</h1>
+<h2 id="41-metriche">4.1 Metriche</h2>
+<p>La metrica principale è l'<strong>F1 a livello di entità con match esatto</strong>, calcolata con <code>seqeval</code>: una predizione è corretta solo se coincidono sia i confini sia il tipo. L'F1 è la media armonica di precisione e recall,
+<span style="white-space:nowrap"><i>F</i><sub>1</sub> = 2<i>PR</i>/(<i>P</i>+<i>R</i>)</span>,
+dove <i>P</i> = TP/(TP+FP) e <i>R</i> = TP/(TP+FN) contano le entità, non i token.</p>
+<p>La funzione è stata verificata con tre casi di controllo: gold contro gold dà F1 = 1,0; una predizione tutta <code>O</code> dà F1 = 0,0; la variante senza MISC su gold contro gold dà F1 = 1,0. Questi test servono a escludere errori di conversione tra indici, tag e JSON, che sono la fonte più comune di numeri sbagliati in pipeline di questo tipo.</p>
+<h2 id="42-varianti">4.2 Varianti</h2>
+<p>Oltre all'F1 esatto riporto tre varianti.</p>
+<ul>
+<li><strong>Senza MISC</strong>: MISC viene ignorata sia nel gold sia nelle predizioni. Serve a separare la difficoltà intrinseca del tipo "altro" dalla qualità del riconoscimento dei tipi ben definiti.</li>
+<li><strong>Match parziale</strong>: una predizione è corretta se ha lo stesso tipo e i confini si sovrappongono almeno in un token. Misura l'errore di confine separandolo dall'errore di tipo.</li>
+<li><strong>Solo confini</strong>: il tipo viene ignorato. Misura la capacità di individuare la menzione indipendentemente dalla categoria.</li>
+</ul>
+<p>Le tre metriche non sono additive: un errore di tipo è parziale ma non esatto, un errore di confine può essere parziale e non esatto. La loro combinazione dice se un sistema sbaglia soprattutto il tipo, i confini, o entrambi.</p>
+<h2 id="43-bootstrap-accoppiato">4.3 Bootstrap accoppiato</h2>
+<p>Per confrontare due sistemi non basta guardare la differenza degli F1: bisogna stimare l'incertezza. Uso un <strong>bootstrap accoppiato a livello di frase</strong>: si ricampionano con reinserimento le 500 frasi, si ricalcolano le metriche di entrambi i sistemi sulle stesse frasi ricampionate e si ripete 2.000 volte (seed 0). L'intervallo di confidenza al 95% è quello percentile della differenza.</p>
+<p>Il ricampionamento è accoppiato perché i due sistemi vedono le stesse frasi: la variabilità dovuta alla difficoltà delle frasi si cancella nella differenza, e l'intervallo risulta più stretto e più onesto di quello che si otterrebbe trattando i due F1 come indipendenti. L'intervallo copre però <strong>solo</strong> la variabilità del campione di frasi: non copre la variabilità dei prompt, delle versioni dei modelli LLM o dei seed del fine-tuning. Per questo il risultato principale del fine-tuning è riportato anche come media ± deviazione standard su tre seed.</p>
+<h2 id="44-confronti-multipli">4.4 Confronti multipli</h2>
+<p>Con 7 sistemi si possono fare 21 confronti a coppie; riportarne molti al 95% senza correzione aumenta la probabilità di almeno un falso positivo. Non applico una correzione formale, ma adotto due cautele: (i) i confronti dichiarati come principali sono pochi e pre-specificati (fine-tuning contro i due prompt e contro il modello pubblico più forte); (ii) gli intervalli al limite vengono letti come "nessuna evidenza di differenza" e non come "differenza nulla". La Sezione 7 discute questo punto tra i limiti.</p>
+<h1 id="5-risultati">5. Risultati</h1>
+<h2 id="51-confronto-principale">5.1 Confronto principale</h2>
+<p>La tabella riporta i risultati sul benchmark di 500 frasi, con intervalli bootstrap al 95%.</p>
+<table>
+<thead>
+<tr>
+<th>Sistema</th>
+<th>P</th>
+<th>R</th>
+<th>F1 [IC 95%]</th>
+<th>Senza MISC</th>
+<th>Parziale</th>
+<th>Solo confini</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BERT ft WikiNEuRal (seed 0)</td>
+<td>0,973</td>
+<td>0,970</td>
+<td><strong>0,972</strong> [0,961; 0,982]</td>
+<td>0,983 [0,974; 0,990]</td>
+<td>0,980</td>
+<td>0,981</td>
+</tr>
+<tr>
+<td>nickprock (BERT, 4 tipi)</td>
+<td>0,969</td>
+<td>0,965</td>
+<td>0,967 [0,956; 0,978]</td>
+<td>0,978 [0,968; 0,986]</td>
+<td>0,976</td>
+<td>0,979</td>
+</tr>
+<tr>
+<td>Gemini few-shot</td>
+<td>0,900</td>
+<td>0,925</td>
+<td>0,912 [0,893; 0,931]</td>
+<td>0,951 [0,937; 0,965]</td>
+<td>0,934</td>
+<td>0,944</td>
+</tr>
+<tr>
+<td>Gemini zero-shot</td>
+<td>0,887</td>
+<td>0,920</td>
+<td>0,903 [0,883; 0,923]</td>
+<td>0,946 [0,930; 0,960]</td>
+<td>0,925</td>
+<td>0,936</td>
+</tr>
+<tr>
+<td>osiria (BERT, altri dati)</td>
+<td>0,857</td>
+<td>0,897</td>
+<td>0,877 [0,852; 0,898]</td>
+<td>0,901 [0,879; 0,920]</td>
+<td>0,926</td>
+<td>0,907</td>
+</tr>
+</tbody>
+</table>
+<p class="didascalia"><b>Tabella 1.</b> Risultati sul benchmark di 500 frasi (match esatto). IC bootstrap al 95% con 2.000 ricampionamenti.</p>
+
+<p>Il modello fine-tuned raggiunge <strong>0,972</strong> di F1, contro 0,967 di <code>nickprock</code>, 0,912 del few-shot e 0,903 dello zero-shot. La differenza rispetto a <code>nickprock</code> è di <strong>+0,4 punti</strong> con intervallo [−0,1; +1,1]: non è significativa, e i due sistemi vanno considerati alla pari. La differenza rispetto ai prompt è invece ampia e significativa: <strong>+6,9 punti</strong> su Gemini zero-shot [+5,1; +8,8] e <strong>+5,9</strong> su few-shot [+4,1; +7,7].</p>
+<p>Il dato interessante non è solo il valore assoluto, ma il fatto che il divario si riduca molto quando si toglie MISC: <strong>+3,7</strong> punti su zero-shot [+2,2; +5,3] e <strong>+3,1</strong> su few-shot [+1,7; +4,6]. Metà del vantaggio del fine-tuning sta quindi nel tipo "altro", dove il prompt non ha una definizione operativa stabile e l'esempio few-shot non basta.</p>
+<h2 id="52-risultati-per-tipo">5.2 Risultati per tipo</h2>
+<table>
+<thead>
+<tr>
+<th>Sistema</th>
+<th>PER</th>
+<th>LOC</th>
+<th>ORG</th>
+<th>MISC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BERT ft WikiNEuRal (seed 0)</td>
+<td>0,986</td>
+<td>0,981</td>
+<td>0,974</td>
+<td>0,891</td>
+</tr>
+<tr>
+<td>nickprock</td>
+<td>0,985</td>
+<td>0,976</td>
+<td>0,955</td>
+<td>0,889</td>
+</tr>
+<tr>
+<td>Gemini zero-shot</td>
+<td>0,981</td>
+<td>0,927</td>
+<td>0,893</td>
+<td>0,636</td>
+</tr>
+<tr>
+<td>osiria</td>
+<td>0,971</td>
+<td>0,875</td>
+<td>0,753</td>
+<td>0,714</td>
+</tr>
+</tbody>
+</table>
+<p class="didascalia"><b>Tabella 2.</b> F1 per tipo (match esatto, 500 frasi).</p>
+
+<p>Sui tipi ben definiti il prompting è già vicino al soffitto: PER 0,981 per Gemini zero-shot contro 0,986 del fine-tuning. Il divario si apre su LOC (0,927 contro 0,981), su ORG (0,893 contro 0,974) e soprattutto su MISC (0,636 contro 0,891). Il fine-tuning non "sa più cose" sul mondo: ha imparato le <strong>convenzioni di annotazione</strong> del dataset, che sono la parte che un prompt non può trasmettere in poche righe.</p>
+<h2 id="53-sistemi-a-confronto-sulle-stesse-300-frasi">5.3 Sistemi a confronto sulle stesse 300 frasi</h2>
+<p>Groq è stato valutato solo sulle prime 300 frasi, che sono un campione casuale del benchmark. Su questo sottoinsieme il modello fine-tuned ottiene 0,974, <code>nickprock</code> 0,969, Gemini few-shot 0,903, Gemini zero-shot 0,898, Groq few-shot 0,886, <code>osiria</code> 0,870 e Groq zero-shot 0,866. Il divario rispetto a Groq è di <strong>+10,8</strong> punti su zero-shot [+8,2; +13,5] e <strong>+8,8</strong> su few-shot [+6,4; +11,1]. Groq è quindi il sistema più debole della batteria, ma va notato che è anche quello con i vincoli di quota più stretti e con il formato di output più difficile da parsare.</p>
+<!-- TODO: sezione 5.4 curva di apprendimento, da completare con i risultati della griglia -->
+
+<h2 id="54-curva-di-apprendimento">5.4 Curva di apprendimento</h2>
+<!-- TODO: inserire figura e tabella quando la griglia è completata -->
+
+<p>La curva misura l'F1 sul benchmark al crescere delle frasi di training, da 500 a 88.400, con tre seed per taglia e sottoinsiemi annidati. Lo scopo è rispondere a due domande: quanto serve per raggiungere i sistemi a prompting, e dove si satura.</p>
+<figure>
+<img src="figura_curva_apprendimento.png" alt="Curva di apprendimento">
+<figcaption><b>Figura 1.</b> F1 sul benchmark di 500 frasi in funzione del numero di frasi di training (scala logaritmica), media ± deviazione standard su tre seed. Le linee orizzontali sono i riferimenti: Gemini zero-shot, Gemini few-shot e nickprock.</figcaption>
+</figure>
+
+<h2 id="55-costi">5.5 Costi</h2>
+<table>
+<thead>
+<tr>
+<th>Sistema</th>
+<th>Costo per 500 frasi</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BERT ft (inferenza)</td>
+<td>~40 s su CPU</td>
+<td>nessuna quota, modello da 440 MB</td>
+</tr>
+<tr>
+<td>BERT ft (training)</td>
+<td>~25 min su RTX 4060</td>
+<td>4 epoche su 88.400 frasi</td>
+</tr>
+<tr>
+<td>Gemini zero-shot</td>
+<td>~40 s</td>
+<td>226 token di prompt + 25 di risposta per frase</td>
+</tr>
+<tr>
+<td>Gemini few-shot</td>
+<td>~40 s</td>
+<td>571 + 25 token per frase</td>
+</tr>
+<tr>
+<td>Groq zero-shot</td>
+<td>~4 min</td>
+<td>300 + 78 token per frase, quota giornaliera stretta</td>
+</tr>
+<tr>
+<td>Groq few-shot</td>
+<td>~7 min</td>
+<td>639 + 77 token per frase, pausa di 7 s</td>
+</tr>
+</tbody>
+</table>
+<p class="didascalia"><b>Tabella 3.</b> Costi indicativi. Il fine-tuning ha un costo iniziale ma l'inferenza è locale, gratuita e riproducibile; il prompting ha costo zero di addestramento ma dipende da quote e da un servizio esterno.</p>
+
+<h1 id="6-analisi-degli-errori">6. Analisi degli errori</h1>
+<h2 id="61-categorie-automatiche">6.1 Categorie automatiche</h2>
+<p>Ho classificato ogni entità del gold in una delle sei categorie: corretta, tipo sbagliato (confini giusti, tipo diverso), confini sbagliati (tipo giusto, confini diversi), confini e tipo sbagliati, entità in più (non nel gold), entità mancante. La classificazione è automatica e riproducibile (<code>src/analisi_errori.py</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Sistema</th>
+<th>Corrette</th>
+<th>Tipo</th>
+<th>Confini</th>
+<th>Confini+tipo</th>
+<th>In più</th>
+<th>Mancanti</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BERT ft WikiNEuRal</td>
+<td>984</td>
+<td>9</td>
+<td>8</td>
+<td>3</td>
+<td>7</td>
+<td>6</td>
+</tr>
+<tr>
+<td>nickprock</td>
+<td>979</td>
+<td>12</td>
+<td>9</td>
+<td>3</td>
+<td>7</td>
+<td>6</td>
+</tr>
+</tbody>
+</table>
+<p class="didascalia"><b>Tabella 4.</b> Categorie di errore sulle 1.014 entità gold del benchmark (500 frasi).</p>
+
+<p>Il profilo del modello fine-tuned è quasi sovrapposto a quello di <code>nickprock</code>: stesse quantità, stesse categorie. È un indizio forte del fatto che i due modelli hanno appreso le stesse convenzioni del gold. Gli errori residui sono pochi e concentrati in casi ambigui: "Regan" e "RAM" annotati come MISC ma predetti come PER o ORG, "Sky" come ORG invece di MISC, e alcuni confini discutibili ("Port-Cros ?" con il punto interrogativo incluso, "Maine e Loira" invece di "Maine").</p>
+<p>Un dettaglio qualitativo interessante: in alcuni casi il modello è <strong>più completo del gold</strong>. Per "Lo squalo (Jaws)" predice l'intero titolo mentre il gold annota solo "Lo"; per "Crist di Cynewulf" predice l'intera espressione mentre il gold annota solo "Crist". Questi casi vengono contati come errori di confine, ma sono probabilmente errori del gold: è il motivo per cui il tetto di F1 stimato è intorno a 0,993 e non a 1,0.</p>
+<h2 id="62-errori-condivisi">6.2 Errori condivisi</h2>
+<p>Ho misurato quante entità del gold sono trovate da tutti i sistemi, da alcuni o da nessuno, con match esatto. Con cinque sistemi (BERT fine-tuned, Gemini zero e few-shot, <code>nickprock</code>, <code>osiria</code>) il risultato è il seguente.</p>
+<table>
+<thead>
+<tr>
+<th>Entità trovate da</th>
+<th>Numero</th>
+<th>Percentuale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5 sistemi</td>
+<td>854</td>
+<td>84,2%</td>
+</tr>
+<tr>
+<td>4 sistemi</td>
+<td>73</td>
+<td>7,2%</td>
+</tr>
+<tr>
+<td>3 sistemi</td>
+<td>42</td>
+<td>4,1%</td>
+</tr>
+<tr>
+<td>2 sistemi</td>
+<td>25</td>
+<td>2,5%</td>
+</tr>
+<tr>
+<td>1 sistema</td>
+<td>6</td>
+<td>0,6%</td>
+</tr>
+<tr>
+<td>Nessuno</td>
+<td>14</td>
+<td>1,4%</td>
+</tr>
+</tbody>
+</table>
+<p class="didascalia"><b>Tabella 5.</b> Distribuzione delle 1.014 entità gold per numero di sistemi che le riconoscono (match esatto).</p>
+
+<p>Il dato importante è che il modello supervisionato recupera <strong>solo due</strong> delle entità che nessun sistema trovava: "Baja" e "California" (ID 9038), che il gold separa in due LOC adiacenti. Non è un recupero di conoscenza, è la lettura corretta di un artefatto di annotazione. Le altre 14 entità non trovate da nessuno restano tali anche con la supervisione: sono casi ambigui ("Regan", "RAM", "Crist", "Mitridate") o errori del gold ("Lo", "I", "Ray-Ban"/"Aviator", "Sarmati"/"Iazigi"). Questo ridimensiona l'ipotesi che il rumore del gold sia la spiegazione principale degli errori dei sistemi a prompting: una parte del rumore non è recuperabile nemmeno da un modello addestrato sugli stessi dati.</p>
+<h2 id="63-esempi-qualitativi">6.3 Esempi qualitativi</h2>
+<p>Tre esempi aiutano a capire la natura degli errori.</p>
+<ul>
+<li><strong>Tipo ambiguo.</strong> "Regan" (ID 488) è annotato MISC, il modello predice PER. È un nome proprio di persona in un contesto in cui il gold lo tratta come titolo di un'opera: senza il contesto enciclopedico, entrambe le letture sono plausibili.</li>
+<li><strong>Confine.</strong> "Port-Cros ?" (ID 10133): il modello include il punto interrogativo, il gold no. L'errore nasce dalla tokenizzazione e dalla punteggiatura, non dalla semantica.</li>
+<li><strong>Gold incompleto.</strong> "Lo squalo (Jaws)" (ID 9195): il gold annota solo "Lo", il modello l'intera espressione. Il sistema viene penalizzato per essere più coerente del gold.</li>
+</ul>
+<h1 id="7-discussione">7. Discussione</h1>
+<h2 id="71-che-cosa-misura-davvero-il-confronto">7.1 Che cosa misura davvero il confronto</h2>
+<p>Il risultato principale è che un BERT italiano addestrato su <code>train_it</code> raggiunge 0,972 di F1, eguagliando <code>nickprock</code> (0,967) e superando i prompt di 6–7 punti. Il punto non è che "il fine-tuning batte i LLM": è che, su un compito con convenzioni di annotazione specifiche, un modello piccolo addestrato in-domain recupera la parte di segnale che il prompt non riesce a trasmettere. Il fatto che <code>nickprock</code> ottenga lo stesso risultato con un addestramento di cui non conosciamo i dettagli suggerisce che il vantaggio è <strong>riproducibile</strong> e non dipende da una scelta fortunata di iperparametri.</p>
+<p>Il confronto con <code>nickprock</code> va però letto con attenzione: la sua scheda dichiara un addestramento su WikiNEuRal a quattro tipi, ma il modello ha 33 etichette e non è verificabile che i dati non includano il test. Il nostro modello è un controllo più pulito, perché la sovrapposizione esatta è verificata assente. La parità statistica tra i due è quindi un risultato a favore della nostra pipeline, non un'incertezza.</p>
+<h2 id="72-validita-interna">7.2 Validità interna</h2>
+<p>Tre scelte rafforzano la validità interna. I prompt sono stati sviluppati solo sul dev set e congelati prima del test; il checkpoint è scelto solo sulla validazione; la valutazione usa la stessa funzione per tutti i sistemi. Il bootstrap accoppiato tiene conto della variabilità delle frasi. Il confronto è fatto sulle stesse 500 frasi, e le 300 frasi di Groq sono un prefisso casuale delle stesse 500.</p>
+<p>Restano tre problemi. Il primo è che il test contiene solo frasi con almeno un'entità, quindi la precisione è ottimistica e non misura le allucinazioni su testo senza entità. Il secondo è che i prompt sono stati scritti da una sola persona e non c'è uno studio di robustezza alla formulazione: un prompt diverso potrebbe spostare i risultati di qualche punto. Il terzo è che i confronti multipli non sono corretti formalmente.</p>
+<h2 id="73-validita-esterna">7.3 Validità esterna</h2>
+<p>WikiNEuRal è costruito da Wikipedia italiana, e il BERT usato è pre-addestrato sulla stessa fonte. Non è possibile escludere che il pre-training abbia visto testi da cui deriva il gold. Questo è un limite strutturale del confronto tra encoder pre-addestrati e dataset costruiti dalla stessa fonte, non eliminabile con i dati a disposizione; va però notato che vale anche per i modelli pubblici e che il divario rispetto ai prompt è ampio e coerente su tutti i tipi.</p>
+<p>Un secondo limite è la lingua e il dominio: i risultati valgono per l'italiano enciclopedico. Non è detto che si trasferiscano a testi clinici, legali o social, dove il vocabolario e le convenzioni di annotazione sono diversi.</p>
+<h2 id="74-limiti-del-fine-tuning">7.4 Limiti del fine-tuning</h2>
+<p>Il fine-tuning ha una sola configurazione di iperparametri, scelta prima di vedere il test e non ottimizzata con una griglia. La curva di apprendimento usa gli stessi iperparametri per tutte le taglie: è la scelta corretta per confrontare le taglie, ma penalizza le taglie piccole, che probabilmente richiederebbero un learning rate o un numero di epoche diversi. La deviazione standard su tre seed misura la variabilità dell'inizializzazione, non quella della configurazione.</p>
+<p>Infine, il modello è valutato solo sull'F1: non ho misurato la calibrazione delle probabilità, la robustezza a errori di battitura o il comportamento su entità annidate, che il formato BIO non rappresenta.</p>
+<h1 id="8-conclusioni">8. Conclusioni</h1>
+<p>Il progetto ha confrontato due modi di affrontare il NER italiano sullo stesso benchmark di 500 frasi. Il prompting zero-shot e few-shot si ferma intorno a 0,90–0,91 di F1; il fine-tuning di un BERT italiano su <code>train_it</code> arriva a 0,972, con un guadagno di 6–7 punti statisticamente significativo. Il guadagno si dimezza se si rimuove MISC, il tipo più eterogeneo: la parte "facile" del compito è già alla portata del prompt, la parte difficile è fatta di convenzioni di annotazione che solo l'addestramento in-domain trasmette.</p>
+<p>Il modello fine-tuned eguaglia un modello pubblico dello stesso encoder (<code>nickprock</code>, 0,967) con un addestramento documentato e senza sovrapposizione esatta con il test. L'analisi degli errori mostra profili quasi identici: stesse categorie, stesse quantità, stessi casi ambigui. Il rumore del gold limita il tetto raggiungibile a circa 0,993 e spiega una parte degli errori residui, ma non tutti: le entità che nessun sistema trova restano 14 su 1.014 anche dopo la supervisione.</p>
+<p>Gli sviluppi naturali sono tre. Il primo è uno studio di robustezza dei prompt (parafrasi, ordine degli esempi, formati di output) per separare la qualità del modello dalla qualità del prompt. Il secondo è l'estensione a entità annidate e a uno schema più fine di MISC. Il terzo è la valutazione su domini diversi da Wikipedia, dove il vantaggio del pre-training sulla stessa fonte non è più un fattore confondente.</p>
+<h1 id="bibliografia">Bibliografia</h1>
+<div class="bibliografia">
+
+<p>[1] Tedeschi, S., Cassioli, A., Di Gangi, M. A., Navigli, R. (2021). <i>WikiNEuRal: Combined Neural and Knowledge-based Silver Data Creation for Multilingual NER</i>. EMNLP 2021.</p>
+
+<p>[2] Devlin, J., Chang, M.-W., Lee, K., Toutanova, K. (2019). <i>BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding</i>. NAACL 2019.</p>
+
+<p>[3] Nakayama, H. (2018). <i>seqeval: A Python framework for sequence labeling evaluation</i>. Software, https://github.com/chakki-works/seqeval.</p>
+
+<p>[4] Efron, B., Tibshirani, R. J. (1993). <i>An Introduction to the Bootstrap</i>. Chapman &amp; Hall.</p>
+
+<p>[5] Schweter, S. (2019). <i>Italian BERT and ELECTRA models</i>. https://github.com/dbmdz/berts, modello <code>dbmdz/bert-base-italian-cased</code>.</p>
+
+<p>[6] Hugging Face. <i>nickprock/bert-italian-finetuned-ner</i>. Scheda del modello, https://huggingface.co/nickprock/bert-italian-finetuned-ner.</p>
+
+<p>[7] Hugging Face. <i>osiria/bert-italian-cased-ner</i>. Scheda del modello, https://huggingface.co/osiria/bert-italian-cased-ner.</p>
+
+<p>[8] Google. <i>Gemini 3.1 Flash Lite</i>. Documentazione API e limiti di quota.</p>
+
+<p>[9] Groq. <i>openai/gpt-oss-120b</i>. Documentazione API e limiti di quota.</p>
+
+<p>[10] Babelscape. <i>WikiNEuRal</i>. Dataset su Hugging Face, https://huggingface.co/datasets/Babelscape/wikineural.</p>
+
+</div>
+
+<h1 id="appendice-a-riproducibilita">Appendice A. Riproducibilità</h1>
+<p>Il repository contiene i dati del benchmark, i prompt, gli script di addestramento e valutazione e gli output in formato JSONL. I comandi principali sono i seguenti.</p>
+<pre><code># fine-tuning (una run)
+.venv/bin/python src/addestra_ft.py --n_train 0 --n_val 2000 \
+    --epoche 4 --lr 3e-5 --batch 32 --seed 0 --out modelli/ft_s0
+
+# predizioni e metriche sul benchmark
+.venv/bin/python src/esegui_hf.py --modello modelli/ft_s0 \
+    --dati data/test_subset.jsonl --n 500 --out outputs/test_ft_s0.jsonl
+.venv/bin/python src/valuta_run.py outputs/test_ft_s0.jsonl
+
+# confronto bootstrap accoppiato
+.venv/bin/python src/bootstrap.py outputs/test_ft_s0.jsonl \
+    outputs/test_fine_tuned_nickprock.jsonl --n 500 --b 2000
+
+# curva di apprendimento (3 seed, sottoinsiemi annidati)
+bash src/griglia_ft.sh 4
+.venv/bin/python src/riassumi_griglia.py
+.venv/bin/python src/figura_curva.py
+
+# compilazione della relazione
+.venv/bin/python src/compila_relazione.py</code></pre>
+
+<p>Versioni usate: Python 3.15, PyTorch 2.15.0+cu132, Transformers 5.19.0, seqeval, datasets. Hardware: RTX 4060 Laptop da 8 GB, driver 615.78.08. I seed sono 0, 1, 2 per il fine-tuning; il bootstrap usa il seed 0 con 2.000 ricampionamenti; il sottoinsieme di test usa il seed 42, il dev il seed 7, gli esempi few-shot il seed 11.</p>
+<p>Tutti gli output sono in <code>outputs/</code> nel formato JSONL, con un record per frase contenente l'identificativo, il modello, la risposta grezza e i tag predetti. Le metriche si ricalcolano dai JSONL con gli script di valutazione, senza passaggi manuali.</p>
+</body>
+</html>
