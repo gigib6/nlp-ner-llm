@@ -170,20 +170,21 @@
 - Errori condivisi ricalcolati includendo il BERT fine-tuned (src/errori_condivisi.py, 5 sistemi, 500 frasi): 854/1014 entità gold (84.2%) trovate da tutti; 14 (1.4%) da nessuno; distribuzione 0:14, 1:6, 2:25, 3:42, 4:73, 5:854. Rispetto ai 4 sistemi di ottobre (855 da tutti, 16 da nessuno) il modello supervisionato recupera solo 2 entità: "Baja" e "California" (ID 9038), che il gold separa in due LOC adiacenti. Il grosso delle entità che nessuno trova resta tale: non è rumore recuperabile con più supervisione, ma casi ambigui o errori del gold
 - Il modello è l'unico a trovare 2 entità su 1014: nessun caso in cui un LLM batte tutti gli altri da solo. Conferma che il vantaggio del fine-tuning non sta nel recuperare entità rare, ma nella precisione su PER/LOC/ORG e in MISC
 - Decisione sul protocollo: 3 seed su tutte le taglie; epoche decise dal run diagnostico a 6 epoche (in corso). Curva di apprendimento valutata sia su validazione (2000 frasi) sia sul test 500 del checkpoint migliore, con selezione solo su validazione
+- **La griglia non parte in notturna**: su richiesta, si lancia domani 7 novembre. Stasera si conclude solo il run diagnostico a 6 epoche, si annotano i risultati e si spegne la GPU
 
 ## Piano per la consegna (aggiornato al 6 novembre)
 Deadline confermate: relazione entro il **10 dicembre**, appello **17 dicembre**. Stop esperimenti: **metà novembre**. Il "Da fare" sopra è storico (date di ottobre): questo è il piano operativo aggiornato.
 
 ### Decisioni sul protocollo (delegate, 6 novembre)
 - **Seed**: 3 seed (0, 1, 2) su tutte le taglie, così ogni punto della curva ha media ± ds. Il seed 0 a 4 epoche resta come riferimento storico, ma la tabella finale usa lo stesso protocollo per tutti i seed
-- **Epoche**: run diagnostico a 6 epoche (seed 0, in corso). Se la val migliora ancora dopo la 4ª, il protocollo definitivo diventa 6 epoche con early stopping (patience 2); se satura alla 4ª, si tengono 4 epoche e il run a 6 resta come ablazione sulla durata dell'addestramento da riportare in relazione
+- **Epoche: 4** (deciso con il run diagnostico a 6 epoche del 6 novembre). Lo schedule a 6 epoche dà 0,939 → 0,946 → 0,949 → 0,952 → 0,954 → **0,955** (migliore epoca 6), quello a 4 epoche 0,937 → 0,947 → 0,950 → **0,955** (migliore epoca 4). Differenza finale +0,0001, cioè nulla: la validazione satura a ~0,955 e le due curve arrivano allo stesso punto. Con 4 epoche si risparmia un terzo del tempo per run (25 min contro 37), quindi la griglia scende a ~4-5 h. Il run a 6 epoche resta come ablazione sulla durata dell'addestramento da riportare in relazione (con l'avvertenza che a 6 epoche il migliore è l'ultimo checkpoint, quindi non c'è overfitting entro l'intervallo osservato)
 - **Valutazione della curva**: F1 su validazione (2000 frasi, già calcolato a ogni epoca) **e** F1 sul test 500 del checkpoint migliore, perché è lo stesso benchmark dei baseline a prompting. Il test non viene usato per scegliere nulla: la selezione del checkpoint è solo su validazione
-- **Costo stimato**: ~3,5 h con 4 epoche, ~5,5-6 h con 6 epoche (24 run totali: 8 taglie × 3 seed). Fattibile in una notte
+- **Costo stimato**: ~4-5 h (23 run residui; l'88.400 seed 0 è già fatto e il driver lo salta perché predizioni e stato sono stati copiati come `n88400_s0`). Fattibile in mezza giornata
 
 ### Esperimenti rimanenti
-- [x] **Run a 6 epoche** (seed 0) per verificare la saturazione: in corso, log in /tmp/opencode/ft_full_s0_e6.log
-- [ ] **Seed 1 e 2** al protocollo scelto: ~50 min (4 ep.) o ~80 min (6 ep.). Poi valutazione sul test 500 e bootstrap vs nickprock/Gemini; output: media ± ds e tabella definitiva
-- [ ] **Curva di scaling**: n = 500, 1k, 2k, 5k, 10k, 20k, 44k, 88k; sottoinsiemi annidati (subset_seed 0), 3 seed, epoche del protocollo con early stopping. Stima ~3,5-6 h. Output: CSV/JSON con n, seed, F1 val/test, tempo; grafico F1 vs n con IC e linee di riferimento Gemini zero/few-shot; punto di incrocio e saturazione
+- [x] **Run a 6 epoche** (seed 0): F1 validazione 0,939 → 0,946 → 0,949 → 0,952 → 0,954 → 0,955 (migliore epoca 6, 37 min). Saturazione confermata: stesso F1 del run a 4 epoche (0,9551 contro 0,9552). Protocollo definitivo: **4 epoche**, 25 min per run
+- [ ] **Seed 1 e 2** al protocollo scelto (4 epoche): inclusi nella griglia alla taglia 88.400. Poi valutazione sul test 500 e bootstrap vs nickprock/Gemini; output: media ± ds e tabella definitiva
+- [ ] **Curva di scaling**: n = 500, 1k, 2k, 5k, 10k, 20k, 44k, 88.400; sottoinsiemi annidati (subset_seed 0), 3 seed, 4 epoche con early stopping. **Rinviata a domani 7 novembre** (decisione del 6 novembre). Comando: `bash src/griglia_ft.sh 4`. Stima ~4-5 h (23 run; l'88.400 seed 0 viene saltato). Output: CSV/JSON con n, seed, F1 val/test, tempo; grafico F1 vs n con IC e linee di riferimento Gemini zero/few-shot; punto di incrocio e saturazione
 - [ ] **Errori condivisi includendo il nuovo modello** (src/errori_condivisi.py): quante entità gold trovate da tutti / da alcuni / da nessuno; aggiornare la sezione del 12 ottobre
 - [ ] (Opzionale) **Griglia lr** 2e-5/3e-5/5e-5 su 20k, 3 epoche, 1 seed: ~20 min, per giustificare la scelta di 3e-5
 - [ ] (Opzionale) **Valutazione su tutto test_it** (11.069 frasi) del modello finale: IC più stretto e controllo di robustezza; ~2-3 min di inferenza
@@ -223,9 +224,11 @@ Deadline confermate: relazione entro il **10 dicembre**, appello **17 dicembre**
 - [ ] Archiviare codice, checkpoint migliore, output JSONL e un README con i comandi
 
 ### Calendario indicativo
-- 6-8 nov: seed 1-2, errori condivisi, decisione sulle epoche
-- 9-11 nov: run a 6 epoche + curva di scaling (GPU)
-- 12-13 nov: chiusura esperimenti, tabelle e figure finali
+- 6 nov: diagnostico a 6 epoche, scheletro e pipeline della relazione (fatto); niente run notturna
+- 7 nov: griglia di scaling (GPU), riepiloghi e curva
+- 8 nov: seed 1-2 se la griglia non li copre già, errori condivisi, tabelle finali
+- 9-11 nov: chiusura esperimenti e figure
+- 12-13 nov: revisione dei numeri, freeze degli esperimenti
 - 14-23 nov: bozza sezioni 1-5
 - 24-30 nov: sezioni 6-8, figure, bibliografia
 - 1-5 dic: revisione di gruppo e coerenza dei numeri

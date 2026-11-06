@@ -290,6 +290,18 @@ Il fine-tuning ha una sola configurazione di iperparametri, scelta prima di vede
 
 Infine, il modello è valutato solo sull'F1: non ho misurato la calibrazione delle probabilità, la robustezza a errori di battitura o il comportamento su entità annidate, che il formato BIO non rappresenta.
 
+## 7.5 Perché il fine-tuning vince, e quando non vince
+
+Il divario di 6–7 punti non nasce da una superiore "conoscenza del mondo": sui tipi ben definiti il prompting è già a 0,98 di F1, e il modello supervisionato non recupera quasi nessuna delle entità che nessun sistema trova. Il vantaggio nasce da tre meccanismi diversi, che l'analisi permette di separare.
+
+Il primo è l'apprendimento delle **convenzioni di annotazione**. Il gold non segue una definizione astratta di entità: segue le scelte di chi ha annotato WikiNEuRal. Che cosa sia MISC, se un titolo includa l'articolo, se un prefisso come "isola di" faccia parte del luogo, sono decisioni che il dataset codifica implicitamente e che un prompt non può trasmettere in poche righe. La prova è che il divario si concentra su MISC (0,891 contro 0,636) e si dimezza quando MISC viene rimosso.
+
+Il secondo è la **coerenza strutturale dell'output**. Un modello di token classification produce per costruzione una sequenza BIO valida: ogni token ha una sola etichetta, le entità non si sovrappongono, i confini sono compatibili con lo schema. Un LLM produce testo libero, e il parsing deve risolvere entità sovrapposte, testi non trovati, formati diversi. Gli errori "in più" dei sistemi a prompting (55 per Gemini zero-shot contro 7 del BERT) sono in larga parte un effetto di questo disallineamento: il modello elenca entità plausibili che il gold non contiene, oppure le elenca in un ordine che rende ambiguo l'allineamento.
+
+Il terzo è la **calibrazione del tipo**. Su PER, LOC e ORG il prompting ha già imparato la distinzione dal pre-training; il fine-tuning la raffina (ORG da 0,893 a 0,974) perché vede esempi del dominio e della convenzione locale. Su MISC, dove la categoria è definita per esclusione, il fine-tuning ha un vantaggio strutturale: può imparare dagli esempi che cosa il dataset considera "altro", mentre il prompt deve descriverlo a parole.
+
+Questi meccanismi spiegano anche **quando il prompting conviene**. Se non ci sono dati annotati, se il dominio è nuovo, se le entità cambiano continuamente (prodotti, eventi, nomi propri emergenti), il fine-tuning richiede un ciclo di annotazione che il prompting elimina. Se il compito richiede un formato rigido, invece, il prompting richiede un lavoro di parsing e validazione che erode buona parte del vantaggio. E se il modello a prompting è molto più grande di quello usato qui, parte del divario potrebbe chiudersi: questo esperimento non separa l'effetto del paradigma da quello della dimensione del modello, e va letto come un confronto tra pipeline praticabili, non tra architetture.
+
 # 8. Conclusioni
 
 Il progetto ha confrontato due modi di affrontare il NER italiano sullo stesso benchmark di 500 frasi. Il prompting zero-shot e few-shot si ferma intorno a 0,90–0,91 di F1; il fine-tuning di un BERT italiano su `train_it` arriva a 0,972, con un guadagno di 6–7 punti statisticamente significativo. Il guadagno si dimezza se si rimuove MISC, il tipo più eterogeneo: la parte "facile" del compito è già alla portata del prompt, la parte difficile è fatta di convenzioni di annotazione che solo l'addestramento in-domain trasmette.

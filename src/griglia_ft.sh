@@ -16,13 +16,13 @@ EPOCHE=${1:-6}
 shift || true
 if [ "$#" -gt 0 ]; then SEEDS=("$@"); else SEEDS=(0 1 2); fi
 
-TAGLIE=(500 1000 2000 5000 10000 20000 44000 88000)
+TAGLIE=(500 1000 2000 5000 10000 20000 44000 88400)
 mkdir -p risultati/stato logs_ft outputs modelli
 
 for n in "${TAGLIE[@]}"; do
   # 88400 e' la dimensione reale di train_it: --n_train 0 prende tutto il set,
-  # mentre 88000 sarebbe un sottoinsieme. La taglia resta etichettata 88000.
-  if [ "$n" -eq 88000 ]; then
+  # mentre 88000 sarebbe un sottoinsieme.
+  if [ "$n" -eq 88400 ]; then
     n_train=0
     n_vero=88400
   else
@@ -65,7 +65,7 @@ for n in "${TAGLIE[@]}"; do
       continue
     fi
 
-    if [ "$n" -eq 88000 ] && [ "$s" -eq 0 ]; then
+    if [ "$n" -eq 88400 ] && [ "$s" -eq 0 ]; then
       echo "[$(date +%H:%M:%S)] fine $tag, checkpoint conservato in $out"
     else
       rm -rf "$out"
