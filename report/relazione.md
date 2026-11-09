@@ -396,7 +396,7 @@ Le confusioni di tipo più frequenti sono: per Gemini zero-shot LOC predetto com
 
 Per Gemini il few-shot riduce soprattutto le entità in più (da 55 a 43) e, in misura minore, quelle mancanti (da 10 a 8) e gli errori di tipo (da 34 a 32), con 5 predizioni corrette in più (da 933 a 938). La confusione LOC verso MISC scende da 13 a 11 casi e LOC verso ORG da 8 a 6, ma MISC verso ORG sale da 5 a 7. È coerente con un effetto limitato degli esempi, che scoraggiano una parte delle entità non richieste senza correggere le differenze di convenzione. Non abbiamo testato queste differenze con il bootstrap.
 
-> **Aggiornamento multi-seed (in aggiornamento).** La tabella sopra si riferisce al seed 0. Con i seed 1 e 2 i profili sono stabili: per il BERT ft, corrette 983–985, tipo 8–10, confini 7–9, in più 6–8, mancanti 5–7. Per `nickprock` idem. Le figure e le tabelle finali useranno la media sui tre seed.
+La tabella si riferisce al seed 0; i seed 1 e 2 hanno lo stesso profilo con piccole oscillazioni: corrette 980–984, tipo sbagliato 9–13, confini sbagliati 8–10, confini e tipo 2–3, entità in più 6–7, entità mancanti 6–8. La differenza di cinque entità corrette tra il seed 0 (984) e i seed 1 e 2 (980) è dello stesso ordine della differenza tra seed e `nickprock`, e conferma che il confronto tra i due modelli va letto come una parità. I profili qualitativi (quasi nessuna entità in più, pochi errori di tipo e di confine) sono identici nei tre seed.
 
 ## 6.2 Errori degli LLM
 
@@ -416,7 +416,7 @@ Nel set di sviluppo con Gemini zero-shot abbiamo osservato anche casi legati ai 
 
 Il nostro modello sbaglia poco, e parte degli errori sono artefatti della classificazione per token: «Port-Cros ?» e «Maine e» (il tag di luogo si estende a una punteggiatura e a una congiunzione), «Ray-Ban Aviator» contro il gold «Ray-Ban». Un LLM non commette errori di questo tipo: i suoi sono semantici (tipo sbagliato o entità non richieste). In alcuni casi il modello è **più completo del gold**: per «Lo squalo (Jaws)» predice l'intero titolo mentre il gold annota solo «Lo»; per «Crist di Cynewulf» predice l'intera espressione mentre il gold annota solo «Crist». Questi casi vengono contati come errori di confine, ma sono probabilmente errori del gold.
 
-`nickprock` ha un profilo quasi identico: 979 corrette, 12 errori di tipo, 9 di confine, 7 entità in più. La differenza con il nostro modello (984 corrette) è di cinque entità su 1.014, compatibile con la parità statistica misurata con il bootstrap. È un indizio che il vantaggio del fine-tuning non dipende da una particolare ricetta di addestramento, ma dal fatto di aver visto dati con le stesse convenzioni.
+`nickprock` ha un profilo quasi identico: 979 corrette, 12 errori di tipo, 9 di confine, 7 entità in più. La differenza con il nostro modello (980–984 corrette nei tre seed) è di una-cinque entità su 1.014, compatibile con la parità statistica misurata con il bootstrap. È un indizio che il vantaggio del fine-tuning non dipende da una particolare ricetta di addestramento, ma dal fatto di aver visto dati con le stesse convenzioni.
 
 `osiria` produce 60 entità in più (tra queste nomi comuni come «partito», «repubblica», «elezioni», etichettati ORG o MISC) e 51 errori di confine: «isola di Zanzibar» e «fiume Tago» dove il gold ha solo il nome, ma anche entità troncate («National Guard of the» invece di «National Guard of the United States», «Il gabinetto del dottor» invece di «Il gabinetto del dottor Caligari»). Ipotizziamo che dipenda da convenzioni di annotazione diverse nei suoi dati di addestramento, ma non abbiamo visto quei dati; il fatto che con il match parziale `osiria` arrivi a 0,926 (contro 0,877 con il match esatto) è coerente con questa ipotesi.
 
@@ -508,7 +508,7 @@ In pratica, un LLM è una soluzione senza addestramento e senza dati annotati, m
 
 # 9. Riproducibilità
 
-Gli script principali sono: `crea_sottoinsieme.py`, `crea_dev.py` e `crea_esempi.py` (dati e seed), `esegui.py` (chiamate agli LLM, con ripresa dopo interruzioni), `esegui_hf.py` (modelli fine-tuned), `allinea.py` (dall'output testuale ai tag), `valutazione.py`, `valuta_run.py`, `match_parziale.py`, `bootstrap.py`, `analisi_errori.py` ed `errori_condivisi.py`. Per il fine-tuning: `addestra_ft.py` (una run), `griglia_ft.sh` (griglia di apprendimento), `riassumi_griglia.py` e `riassumi_seed.py` (aggregazione), `figura_curva.py` e `figura_errori.py` (figure).
+Gli script principali sono: `crea_sottoinsieme.py`, `crea_dev.py` e `crea_esempi.py` (dati e seed), `esegui.py` (chiamate agli LLM, con ripresa dopo interruzioni), `esegui_hf.py` (modelli fine-tuned), `allinea.py` (dall'output testuale ai tag), `valutazione.py`, `valuta_run.py`, `match_parziale.py`, `bootstrap.py` e `bootstrap_multiseed.py`, `analisi_errori.py` ed `errori_condivisi.py`. Per il fine-tuning: `addestra_ft.py` (una run), `griglia_ft.sh` (griglia di apprendimento), `secondo_encoder.sh` (XLM-RoBERTa), `riassumi_griglia.py` e `riassumi_seed.py` (aggregazione), `figura_curva.py`, `figura_encoder.py` e `figura_errori.py` (figure).
 
 Tutti i seed sono fissati (42 per il test, 7 per lo sviluppo, 11 per gli esempi, 0 per il bootstrap, 123 per la validazione del fine-tuning, 0–2 per i seed di addestramento). Le chiavi API non sono nel repository: ogni utente usa le proprie. Gli output sono in `outputs/` nel formato JSONL, con un record per frase contenente l'identificativo, il modello, la risposta grezza e i tag predetti. Le metriche si ricalcolano dai JSONL con gli script di valutazione, senza passaggi manuali.
 
@@ -531,6 +531,10 @@ I comandi principali sono i seguenti.
 bash src/griglia_ft.sh 4
 .venv/bin/python src/riassumi_griglia.py
 .venv/bin/python src/figura_curva.py
+
+# secondo encoder (XLM-RoBERTa, 2 seed, taglia piena)
+bash src/secondo_encoder.sh
+.venv/bin/python src/figura_encoder.py
 
 # compilazione della relazione
 .venv/bin/python src/compila_relazione.py</code></pre>

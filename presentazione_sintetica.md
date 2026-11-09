@@ -23,15 +23,15 @@
 
 | Sistema | F1 esatto | vs Prompting | vs nickprock |
 |---|---|---|---|
-| **BERT ft (nostro, 3 seed)** | **0,971 ± 0,002** | **+5,9 / +6,9** ★ | +0,4 (parità) |
+| **BERT ft (nostro, 3 seed)** | **0,970 ± 0,003** | **+5,7 / +6,6** ★ | +0,2 (parità) |
 | nickprock | 0,967 | +5,5 / +6,4 | — |
 | Gemini few-shot | 0,912 | — | — |
 | Gemini zero-shot | 0,903 | — | — |
 | osiria | 0,877 | — | — |
 
-★ Differenze significative (bootstrap 95%: [+4,1; +7,7] e [+5,1; +8,8])
+★ Differenze significative (bootstrap 95%: [+4,0; +7,4] e [+4,8; +8,5])
 
-**Senza MISC** il divario si dimezza: +3,1 / +3,7 punti → *metà del vantaggio sta nelle convenzioni di annotazione MISC*.
+**Senza MISC** il divario si dimezza: +3,0 / +3,6 punti → *metà del vantaggio sta nelle convenzioni di annotazione MISC*.
 
 ---
 
@@ -39,7 +39,7 @@
 
 | Asse | Domanda | Risposta |
 |---|---|---|
-| **Curva di apprendimento** (8 taglie × 3 seed) | Quanti dati servono per battere il prompting? | Superiamo Gemini few-shot a **~2.000–5.000 frasi**; raggiungiamo nickprock a **~20.000–44.000**; saturazione a 88.400 (guadagno <0,5 pts) |
+| **Curva di apprendimento** (8 taglie × 3 seed) | Quanti dati servono per battere il prompting? | Superiamo Gemini zero/few-shot a **~3.000–4.000 frasi**; a 44.000 siamo a 0,2 punti da nickprock; saturazione oltre 44.000 (+0,5 pts) |
 | **Secondo encoder** (XLM-RoBERTa) | Il vantaggio dipende dal modello BERT? | [In corso: 2 seed, stesso protocollo] |
 | **Robustezza prompt** (3 parafrasi, 2 ordini, 2 formati) | Quanto pesa la formulazione? | Varianza tra prompt ≪ divario prompting/ft (ds ft ≈ 0,002) |
 
@@ -89,10 +89,10 @@
 
 | Domanda probabile | Risposta breve |
 |---|---|
-| "Quanto vale il fine-tuning?" | +5,9–6,9 F1 su prompting; +0,4 vs nickprock (parità) |
+| "Quanto vale il fine-tuning?" | +5,7–6,6 F1 su prompting; +0,2 vs nickprock (parità) |
 | "È significativo?" | Sì, bootstrap 95% non include lo zero |
-| "Senza MISC?" | Divario dimezzato (+3,1/+3,7) → convenzioni MISC |
-| "Quanti dati servono?" | ~2–5k per battere prompting; ~20–44k per saturare |
+| "Senza MISC?" | Divario dimezzato (+3,0/+3,6) → convenzioni MISC |
+| "Quanti dati servono?" | ~3–4k per battere prompting; ~44k per avvicinarsi al plateau |
 | "Dipende dal modello?" | XLM-RoBERTa in corso, stessa procedura |
 | "Gli errori sono diversi?" | Sì: BERT impara convenzioni (pochi errori strutturali); LLM fanno errori semantici + disallineamento output |
 | "Il gold è pulito?" | No, silver, 1,4% entità non trovate da nessuno, tetto 0,993 |
@@ -104,9 +104,9 @@
 
 ```
 F1
-1.0 ┤                    ● BERT ft (0,971)
+1.0 ┤                    ● BERT ft (0,970)
     │                   ╱
-0.97┤         ● nickprock (0,967)
+0.967┤        ● nickprock
     │        ╱
 0.95┤       ╱  curva apprendimento
     │      ╱
