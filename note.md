@@ -183,17 +183,21 @@ Deadline confermate: relazione entro il **10 dicembre**, appello **17 dicembre**
 
 ### Esperimenti rimanenti
 - [x] **Run a 6 epoche** (seed 0): F1 validazione 0,939 → 0,946 → 0,949 → 0,952 → 0,954 → 0,955 (migliore epoca 6, 37 min). Saturazione confermata: stesso F1 del run a 4 epoche (0,9551 contro 0,9552). Protocollo definitivo: **4 epoche**, 25 min per run
-- [ ] **Seed 1 e 2** al protocollo scelto (4 epoche): inclusi nella griglia alla taglia 88.400. Poi valutazione sul test 500 e bootstrap vs nickprock/Gemini; output: media ± ds e tabella definitiva
-- [ ] **Curva di scaling**: n = 500, 1k, 2k, 5k, 10k, 20k, 44k, 88.400; sottoinsiemi annidati (subset_seed 0), 3 seed, 4 epoche con early stopping. **Rinviata a domani 7 novembre** (decisione del 6 novembre). Comando: `bash src/griglia_ft.sh 4`. Stima ~4-5 h (23 run; l'88.400 seed 0 viene saltato). Output: CSV/JSON con n, seed, F1 val/test, tempo; grafico F1 vs n con IC e linee di riferimento Gemini zero/few-shot; punto di incrocio e saturazione
+- [x] **Seed 1 e 2** al protocollo scelto (4 epoche): fatti nella griglia alla taglia 88.400. Test 500: 0,9719 / 0,9669 / 0,9698 → **0,9695 ± 0,0025** (P 0,9713 ± 0,0034, R 0,9678 ± 0,0023; senza MISC 0,9812 ± 0,0014; parziale 0,9784 ± 0,0015; confini 0,9801 ± 0,0006). Bootstrap sulla media dei 3 seed: vs nickprock +0,002 [−0,003; +0,008]; vs Gemini zero +0,066 [+0,048; +0,085]; vs few +0,057 [+0,040; +0,074]; vs osiria +0,093 [+0,073; +0,118]. Senza MISC: +0,003 / +0,036 / +0,030 / +0,080. Per tipo: PER 0,984 ± 0,002, LOC 0,980 ± 0,001, ORG 0,972 ± 0,004, MISC 0,882 ± 0,011
+- [x] **Curva di scaling**: n = 500, 1k, 2k, 5k, 10k, 20k, 44k, 88.400; sottoinsiemi annidati (subset_seed 0), 3 seed, 4 epoche con early stopping. **Completata l'8 novembre 2026 alle 19:57** (23 run, ~2,5 h di GPU). Comando: `bash src/griglia_ft.sh 4`. Output: `risultati/griglia.csv`, `risultati/griglia_riassunto.csv`, `report/figura_curva_apprendimento.png`
+  - Risultati (media ± ds su 3 seed): 500 → 0,5854 ± 0,0161; 1k → 0,7969 ± 0,0071; 2k → 0,8861 ± 0,0003; 5k → 0,9249 ± 0,0018; 10k → 0,9444 ± 0,0038; 20k → 0,9538 ± 0,0031; 44k → 0,9646 ± 0,0045; 88,4k → 0,9695 ± 0,0025
+  - Incroci: Gemini zero-shot (0,903) a ~3.000 frasi; Gemini few-shot (0,912) a ~3.700; nickprock (0,967) nominalmente a ~60.000, ma già a 44k la differenza è 0,2 punti (dentro l'incertezza tra seed). Saturazione: 20k→44k +1,1 punti; 44k→88,4k +0,5
+  - Nota: la ds crolla a 0,0003 a 2k per coincidenza dei tre seed (0,8859/0,8862/0,8864), non perché la variabilità sia nulla; con 3 seed la stima della ds è essa stessa rumorosa
+  - Validazione sempre 1,5–3 punti sotto il test, perché il benchmark contiene solo frasi con almeno un'entità
 - [ ] **Errori condivisi includendo il nuovo modello** (src/errori_condivisi.py): quante entità gold trovate da tutti / da alcuni / da nessuno; aggiornare la sezione del 12 ottobre
 - [ ] (Opzionale) **Griglia lr** 2e-5/3e-5/5e-5 su 20k, 3 epoche, 1 seed: ~20 min, per giustificare la scelta di 3e-5
 - [ ] (Opzionale) **Valutazione su tutto test_it** (11.069 frasi) del modello finale: IC più stretto e controllo di robustezza; ~2-3 min di inferenza
 - [ ] **Freeze degli esperimenti entro il 13-14 novembre**: da lì in poi solo analisi, figure e scrittura
 
 ### Analisi e figure
-- [ ] Tabella finale 500 frasi con media ± ds sui seed (P, R, F1, senza MISC, parziale, solo confini)
-- [ ] Tabella per tipo (PER, LOC, ORG, MISC) con IC
-- [ ] Figura curva di apprendimento (F1 vs n) con linee di riferimento Gemini zero/few-shot
+- [x] Tabella finale 500 frasi con media ± ds sui seed (P, R, F1, senza MISC, parziale, solo confini): inserita come Tabella 3, con bootstrap sulla media dei seed
+- [x] Tabella per tipo (PER, LOC, ORG, MISC) con media sui 3 seed: Tabella 5; IC non calcolati per tipo (la ds tra seed è riportata nel testo)
+- [x] Figura curva di apprendimento (F1 vs n) con linee di riferimento Gemini zero/few-shot: `report/figura_curva_apprendimento.png` (script `src/figura_curva.py`); asse y da 0,53 per non tagliare il punto a 500 frasi
 - [ ] Figura errori per categoria (corretta, tipo, confini, in più, mancante, confini+tipo) per i sistemi principali
 - [ ] Eventuale forest plot delle differenze bootstrap vs nickprock e Gemini
 - [ ] Ispezionare le assenze di Gemini (4 zero-shot su 500, 2 few-shot su 300), ancora aperte
@@ -239,3 +243,13 @@ Deadline confermate: relazione entro il **10 dicembre**, appello **17 dicembre**
 
 ### Percorso minimo se il tempo stringe
 - Seed 1-2 + errori condivisi + curva di scaling ridotta (500, 2k, 10k, 88k × 2 seed) + relazione. Tagliare: 6 epoche, griglia lr, test_it completo, figure opzionali.
+
+## 9 novembre
+
+- **Griglia completata** l'8 novembre alle 19:57 (23 run, ~2,5 h di GPU). Due CSV in `risultati/`: per-run e riassunto media ± ds. La curva è in `report/figura_curva_apprendimento.png` (asse y da 0,53, altrimenti il punto a 500 frasi sarebbe tagliato). Incroci stimati per interpolazione log-lineare: Gemini zero ~3.000 frasi, Gemini few ~3.700, nickprock ~60.000 (ma a 44k la differenza è 0,2 punti)
+- **Bootstrap multi-seed**: nuovo script `src/bootstrap_multiseed.py`. Calcola l'F1 medio sui tre seed per ogni ricampionamento (non l'F1 di un ensemble) e la differenza accoppiata rispetto ai baseline. Risultati nel punto "Seed 1 e 2" sopra. Differenza rispetto a nickprock: +0,2 punti [−0,3; +0,8], quindi parità; rispetto ai prompt +5,7/+6,6, significativi
+- **Relazione aggiornata**: §5.1 Tabella 3 con media 3 seed e IC sulla media; §5.2 Tabella 4 con media 3 seed e nuovi divari vs Groq (+10,4/+8,4); §5.4 Tabella 5 con media per tipo (MISC 0,882 ± 0,011: il tipo più instabile tra seed); §5.5 completa con Tabella 6, Figura 2 e interpretazione in tre regimi; §7.1 RQ4 e §8 con i numeri reali della curva. Rimossi i riquadri "in aggiornamento"
+- **Decisione di lettura della curva**: gli iperparametri restano fissi per tutte le taglie. È corretto per confrontare le taglie, ma penalizza le taglie piccole; la curva va letta come limite inferiore della qualità ottenibile con n frasi. Dichiarato nei limiti
+- **Numeri da non sbagliare**: media 3 seed = 0,9695 ± 0,0025, non 0,971 ± 0,002 (valore provvisorio della bozza). Per tipo: PER 0,984, LOC 0,980, ORG 0,972, MISC 0,882 (non 0,891, che è il solo seed 0)
+- **Secondo encoder avviato** il 9 novembre alle 11:27: `bash src/secondo_encoder.sh` (XLM-RoBERTa, seed 0 e 1, taglia piena, 4 epoche, ~25 min/run). Corretto il richiamo finale a `riassumi_seed.py` (il flag `--modello` non esisteva: ora passa la glob `outputs/test_ft_xlmr_s*.jsonl`). Da fare quando finisce: Tabella 7, Figura 3 (`figura_encoder.py` ancora da scrivere), errori condivisi anche per XLM-R
+- **Commit**: dopo la griglia (fatto o da fare subito), dopo il secondo encoder, dopo gli errori multi-seed, alla versione finale

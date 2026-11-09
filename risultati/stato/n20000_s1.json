@@ -1,0 +1,100 @@
+{
+  "config": {
+    "modello": "dbmdz/bert-base-italian-cased",
+    "train_split": "train_it",
+    "val_split": "val_it",
+    "n_train": 20000,
+    "n_val": 2000,
+    "subset_seed": 0,
+    "val_seed": 123,
+    "epoche": 4,
+    "lr": 3e-05,
+    "batch": 32,
+    "max_len": 384,
+    "weight_decay": 0.01,
+    "warmup": 0.1,
+    "clip": 1.0,
+    "patience": 2,
+    "seed": 1,
+    "workers": 0,
+    "max_steps": 0,
+    "log_ogni": 200,
+    "cpu": false,
+    "no_amp": false,
+    "out": "modelli/ft_n20000_s1"
+  },
+  "device": "cuda",
+  "torch": "2.15.0+cu132",
+  "transformers": "5.19.0",
+  "frasi_train": 20000,
+  "frasi_val": 2000,
+  "storia": [
+    {
+      "epoca": 1,
+      "loss": 0.22229123591259123,
+      "passi": 625,
+      "secondi": 85.9,
+      "precision": 0.9275862068965517,
+      "recall": 0.9239101717305152,
+      "f1": 0.9257445400397089,
+      "per_tipo": {
+        "LOC": 0.9469567342947934,
+        "MISC": 0.7757731958762887,
+        "ORG": 0.8646748681898067,
+        "PER": 0.9561113732892873
+      },
+      "troncati": 0
+    },
+    {
+      "epoca": 2,
+      "loss": 0.02128420957773924,
+      "passi": 1250,
+      "secondi": 86.3,
+      "precision": 0.9300919842312746,
+      "recall": 0.935006605019815,
+      "f1": 0.9325428194993413,
+      "per_tipo": {
+        "LOC": 0.9528718703976436,
+        "MISC": 0.7966903073286051,
+        "ORG": 0.8805704099821747,
+        "PER": 0.9615931721194879
+      },
+      "troncati": 0
+    },
+    {
+      "epoca": 3,
+      "loss": 0.01197491817092523,
+      "passi": 1875,
+      "secondi": 85.9,
+      "precision": 0.936491135220958,
+      "recall": 0.935006605019815,
+      "f1": 0.9357482813326283,
+      "per_tipo": {
+        "LOC": 0.950990099009901,
+        "MISC": 0.8173076923076923,
+        "ORG": 0.9033391915641477,
+        "PER": 0.9618464437117286
+      },
+      "troncati": 0
+    },
+    {
+      "epoca": 4,
+      "loss": 0.007895653386786581,
+      "passi": 2500,
+      "secondi": 85.5,
+      "precision": 0.9377144365267881,
+      "recall": 0.9387054161162484,
+      "f1": 0.938209664642197,
+      "per_tipo": {
+        "LOC": 0.9568221070811744,
+        "MISC": 0.8057210965435041,
+        "ORG": 0.8951048951048951,
+        "PER": 0.966824644549763
+      },
+      "troncati": 0
+    }
+  ],
+  "migliore_f1": 0.938209664642197,
+  "epoca_migliore": 4,
+  "secondi_totali": 344.6
+}

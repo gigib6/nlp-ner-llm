@@ -1,0 +1,100 @@
+{
+  "config": {
+    "modello": "dbmdz/bert-base-italian-cased",
+    "train_split": "train_it",
+    "val_split": "val_it",
+    "n_train": 500,
+    "n_val": 2000,
+    "subset_seed": 0,
+    "val_seed": 123,
+    "epoche": 4,
+    "lr": 3e-05,
+    "batch": 32,
+    "max_len": 384,
+    "weight_decay": 0.01,
+    "warmup": 0.1,
+    "clip": 1.0,
+    "patience": 2,
+    "seed": 0,
+    "workers": 0,
+    "max_steps": 0,
+    "log_ogni": 200,
+    "cpu": false,
+    "no_amp": false,
+    "out": "modelli/ft_n500_s0"
+  },
+  "device": "cuda",
+  "torch": "2.15.0+cu132",
+  "transformers": "5.19.0",
+  "frasi_train": 500,
+  "frasi_val": 2000,
+  "storia": [
+    {
+      "epoca": 1,
+      "loss": 1.15649851039052,
+      "passi": 16,
+      "secondi": 18.5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "per_tipo": {
+        "LOC": 0.0,
+        "MISC": 0.0,
+        "ORG": 0.0,
+        "PER": 0.0
+      },
+      "troncati": 0
+    },
+    {
+      "epoca": 2,
+      "loss": 0.4552403762936592,
+      "passi": 32,
+      "secondi": 16.4,
+      "precision": 0.4348521183053557,
+      "recall": 0.28745046235138705,
+      "f1": 0.34611102274534755,
+      "per_tipo": {
+        "LOC": 0.4024492067909825,
+        "MISC": 0.0,
+        "ORG": 0.0,
+        "PER": 0.36720321931589534
+      },
+      "troncati": 0
+    },
+    {
+      "epoca": 3,
+      "loss": 0.2626797864213586,
+      "passi": 48,
+      "secondi": 17.2,
+      "precision": 0.4672993604291314,
+      "recall": 0.5984147952443857,
+      "f1": 0.5247914735866542,
+      "per_tipo": {
+        "LOC": 0.5131741821396993,
+        "MISC": 0.004273504273504274,
+        "ORG": 0.0,
+        "PER": 0.7307865168539326
+      },
+      "troncati": 0
+    },
+    {
+      "epoca": 4,
+      "loss": 0.20072563458234072,
+      "passi": 64,
+      "secondi": 17.2,
+      "precision": 0.5029598308668076,
+      "recall": 0.6285336856010568,
+      "f1": 0.5587786259541985,
+      "per_tipo": {
+        "LOC": 0.5549838002668191,
+        "MISC": 0.14523449319213314,
+        "ORG": 0.0,
+        "PER": 0.7533362031855361
+      },
+      "troncati": 0
+    }
+  ],
+  "migliore_f1": 0.5587786259541985,
+  "epoca_migliore": 4,
+  "secondi_totali": 70.8
+}

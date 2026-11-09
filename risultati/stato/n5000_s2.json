@@ -1,0 +1,100 @@
+{
+  "config": {
+    "modello": "dbmdz/bert-base-italian-cased",
+    "train_split": "train_it",
+    "val_split": "val_it",
+    "n_train": 5000,
+    "n_val": 2000,
+    "subset_seed": 0,
+    "val_seed": 123,
+    "epoche": 4,
+    "lr": 3e-05,
+    "batch": 32,
+    "max_len": 384,
+    "weight_decay": 0.01,
+    "warmup": 0.1,
+    "clip": 1.0,
+    "patience": 2,
+    "seed": 2,
+    "workers": 0,
+    "max_steps": 0,
+    "log_ogni": 200,
+    "cpu": false,
+    "no_amp": false,
+    "out": "modelli/ft_n5000_s2"
+  },
+  "device": "cuda",
+  "torch": "2.15.0+cu132",
+  "transformers": "5.19.0",
+  "frasi_train": 5000,
+  "frasi_val": 2000,
+  "storia": [
+    {
+      "epoca": 1,
+      "loss": 0.471266592396008,
+      "passi": 157,
+      "secondi": 27.0,
+      "precision": 0.8649961646637688,
+      "recall": 0.8937912813738441,
+      "f1": 0.8791580041580042,
+      "per_tipo": {
+        "LOC": 0.9123910939012586,
+        "MISC": 0.6596980255516841,
+        "ORG": 0.7438825448613378,
+        "PER": 0.9435406698564593
+      },
+      "troncati": 0
+    },
+    {
+      "epoca": 2,
+      "loss": 0.038082390572804554,
+      "passi": 314,
+      "secondi": 26.9,
+      "precision": 0.9102597743374442,
+      "recall": 0.9165125495376486,
+      "f1": 0.9133754607688256,
+      "per_tipo": {
+        "LOC": 0.939297124600639,
+        "MISC": 0.7377049180327869,
+        "ORG": 0.8297872340425531,
+        "PER": 0.9568515884305357
+      },
+      "troncati": 0
+    },
+    {
+      "epoca": 3,
+      "loss": 0.019257316115211434,
+      "passi": 471,
+      "secondi": 26.8,
+      "precision": 0.9111635220125787,
+      "recall": 0.9186261558784676,
+      "f1": 0.9148796211024866,
+      "per_tipo": {
+        "LOC": 0.9381443298969072,
+        "MISC": 0.7681159420289855,
+        "ORG": 0.8369747899159664,
+        "PER": 0.9496197718631179
+      },
+      "troncati": 0
+    },
+    {
+      "epoca": 4,
+      "loss": 0.013641732454205014,
+      "passi": 628,
+      "secondi": 27.3,
+      "precision": 0.9107003384535277,
+      "recall": 0.9241743725231175,
+      "f1": 0.9173878835562549,
+      "per_tipo": {
+        "LOC": 0.9417238001958864,
+        "MISC": 0.7598566308243728,
+        "ORG": 0.8435374149659864,
+        "PER": 0.9532357109116674
+      },
+      "troncati": 0
+    }
+  ],
+  "migliore_f1": 0.9173878835562549,
+  "epoca_migliore": 4,
+  "secondi_totali": 109.2
+}
