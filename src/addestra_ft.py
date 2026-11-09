@@ -57,7 +57,10 @@ def parse_args():
                    help="seed del sottoinsieme di validazione")
     p.add_argument("--epoche", type=int, default=4)
     p.add_argument("--lr", type=float, default=3e-5)
-    p.add_argument("--batch", type=int, default=32)
+    p.add_argument("--batch", type=int, default=32,
+                   help="dimensione del micro-batch")
+    p.add_argument("--accum", type=int, default=1,
+                   help="passi di accumulo del gradiente (batch effettivo = batch * accum)")
     p.add_argument("--max_len", type=int, default=384)
     p.add_argument("--weight_decay", type=float, default=0.01)
     p.add_argument("--warmup", type=float, default=0.1)
@@ -251,7 +254,9 @@ def main():
 
     optimizer = torch.optim.AdamW(modello.parameters(), lr=args.lr,
                                   weight_decay=args.weight_decay)
-    passi_previsti = len(loader) * args.epoche
+    accum = max(1, args.accum)
+    passi_per_epoca = (len(loader) + accum - 1) // accum
+    passi_previsti = passi_per_epoca * args.epoche
     if args.max_steps > 0:
         passi_previsti = min(passi_previsti, args.max_steps)
     warmup_steps = max(1, int(passi_previsti * args.warmup))
@@ -306,26 +311,33 @@ def main():
             if args.max_steps > 0 and passi >= args.max_steps:
                 break
             batch = {k: v.to(device, non_blocking=True) for k, v in batch.items()}
-            optimizer.zero_grad(set_to_none=True)
+            # inizio di una finestra di accumulo: azzera i gradienti una volta sola
+            if (passo_epoca - 1) % accum == 0:
+                optimizer.zero_grad(set_to_none=True)
             with contesto_amp:
                 uscita = modello(**batch)
-                loss = uscita.loss
+                loss = uscita.loss / accum
+            fine_finestra = (passo_epoca % accum == 0) or (passo_epoca == len(loader))
             if scaler is not None:
                 scaler.scale(loss).backward()
-                scaler.unscale_(optimizer)
-                torch.nn.utils.clip_grad_norm_(modello.parameters(), args.clip)
-                scaler.step(optimizer)
-                scaler.update()
+                if fine_finestra:
+                    scaler.unscale_(optimizer)
+                    torch.nn.utils.clip_grad_norm_(modello.parameters(), args.clip)
+                    scaler.step(optimizer)
+                    scaler.update()
+                    scheduler.step()
             else:
                 loss.backward()
-                torch.nn.utils.clip_grad_norm_(modello.parameters(), args.clip)
-                optimizer.step()
-            scheduler.step()
+                if fine_finestra:
+                    torch.nn.utils.clip_grad_norm_(modello.parameters(), args.clip)
+                    optimizer.step()
+                    scheduler.step()
 
-            passi += 1
+            if fine_finestra:
+                passi += 1
             n_batch += 1
             esempi += batch["input_ids"].size(0)
-            somma_loss += loss.item()
+            somma_loss += loss.item() * accum
 
             if args.log_ogni and passo_epoca % args.log_ogni == 0:
                 velocita = esempi / max(1e-9, time.time() - t_epoca)

@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Secondo encoder: XLM-RoBERTa (architettura RoBERTa, tokenizer sentencepiece)
-# Stesso protocollo: 4 epoche, lr 3e-5, batch 32, max_len 384, patience 2
+# Stesso protocollo: 4 epoche, lr 3e-5, batch effettivo 32, max_len 384, patience 2
 # Taglia piena (88.400 frasi), 2 seed (0, 1). Valutazione su test 500 frasi.
+# XLM-RoBERTa base (278M parametri) non entra in 8 GB con batch 32: usiamo
+# micro-batch 8 e accumulo 4, cosi' il batch effettivo resta 32 e lo schedule
+# (lr, warmup, epoche) e' identico a quello del BERT italiano.
 
 set -u
 cd "$(dirname "$0")/.."
@@ -31,7 +34,7 @@ for s in "${SEEDS[@]}"; do
       .venv/bin/python src/addestra_ft.py \
         --modello "$MODEL" \
         --n_train 0 --subset_seed "$SUBSET_SEED" --n_val "$N_VAL" \
-        --epoche "$EPOCHE" --lr 3e-5 --batch 32 --max_len 384 \
+        --epoche "$EPOCHE" --lr 3e-5 --batch 8 --accum 4 --max_len 384 \
         --seed "$s" --patience 2 --log_ogni 200 \
         --out "$out" > "$log" 2>&1
     esito=$?

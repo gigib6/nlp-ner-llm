@@ -1,0 +1,7 @@
+metrica,test_ft_xlmr_s0,test_ft_xlmr_s1,media,ds
+esatto_p,0.9548,0.9416,0.9482,0.0093
+esatto_r,0.9586,0.9546,0.9566,0.0028
+esatto_f1,0.9567,0.9481,0.9524,0.0061
+esatto_nomisc_f1,0.9671,0.9605,0.9638,0.0046
+parziale_f1,0.9705,0.9657,0.9681,0.0034
+solo_confini_f1,0.9744,0.9657,0.9701,0.0061

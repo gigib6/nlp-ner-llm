@@ -206,18 +206,18 @@ Deadline confermate: relazione entro il **10 dicembre**, appello **17 dicembre**
 
 ### Relazione (almeno 10 pagine, struttura già in note.md)
 - **Formato deciso**: italiano, PDF. Sorgente `report/relazione.md`, foglio di stile `report/stile.css`, compilazione con `.venv/bin/python src/compila_relazione.py` (Markdown → HTML → PDF con WeasyPrint; niente LaTeX né sudo). La macchina non ha pdflatex/pandoc/typst
-- **Stato al 6 novembre**: scheletro completo, 13 pagine. Sezioni 1-4 scritte per intero (introduzione, dati, metodo, protocollo di valutazione); sezioni 5-8 con i numeri del seed 0 e i TODO per media ± ds e curva; bibliografia e appendice di riproducibilità presenti
+- **Stato al 9 novembre**: relazione completa e compilata, 22 pagine A4. Sezioni 1-8 scritte per intero con i numeri multi-seed e la curva; restano i segnaposto della Tabella 7/Figura 3 (XLM-R, in esecuzione) e della Tabella 8/§5.7 (varianti prompt, di Simone). Bibliografia e appendice presenti
 - [x] Sezione 1 Introduzione: obiettivi, domande di ricerca (prompting vs supervised in-domain), contributi
-- [ ] Sezione 2 Dataset: WikiNEuRal, split, sottoinsiemi, controllo sovrapposizioni, rumore del gold
-- [ ] Sezione 3 Metodo: prompt zero/few-shot, modelli pubblici, fine-tuning (tokenizzazione, label BIO, iperparametri, seed, hardware), parsing e allineamento
-- [ ] Sezione 4 Valutazione: seqeval, match esatto/parziale/solo confini, senza MISC, bootstrap accoppiato, confronti multipli
-- [ ] Sezione 5 Risultati: tabelle 500/300, per tipo, curva di scaling, costi e tempi
-- [ ] Sezione 6 Analisi errori: categorie automatiche, errori condivisi, esempi qualitativi
-- [ ] Sezione 7 Discussione e limiti: vantaggio in-domain, pretraining Wikipedia, gold rumoroso, poche seed, test filtrato, generalizzabilità
-- [ ] Sezione 8 Conclusioni e sviluppi futuri
-- [ ] Bibliografia: WikiNEuRal, BERT, seqeval, Gemini/Groq, schede dei modelli, bootstrap
-- [ ] Appendice riproducibilità: comandi, versioni (torch 2.15.0+cu132, transformers 5.19.0), seed, struttura del repo
-- [ ] Revisione finale dei numeri: ogni valore nel testo deve coincidere con tabelle e JSONL
+- [x] Sezione 2 Dataset: WikiNEuRal, split, sottoinsiemi, controllo sovrapposizioni, rumore del gold
+- [x] Sezione 3 Metodo: prompt zero/few-shot, modelli pubblici, fine-tuning (tokenizzazione, label BIO, iperparametri, seed, hardware), parsing e allineamento
+- [x] Sezione 4 Valutazione: seqeval, match esatto/parziale/solo confini, senza MISC, bootstrap accoppiato, confronti multipli
+- [x] Sezione 5 Risultati: tabelle 500/300, per tipo, curva di scaling, costi e tempi. Restano Tabella 7/8 e Figura 3 (XLM-R, varianti prompt)
+- [x] Sezione 6 Analisi errori: categorie automatiche, errori condivisi, esempi qualitativi
+- [x] Sezione 7 Discussione e limiti: vantaggio in-domain, pretraining Wikipedia, gold rumoroso, poche seed, test filtrato, generalizzabilità
+- [x] Sezione 8 Conclusioni e sviluppi futuri
+- [x] Bibliografia: WikiNEuRal, BERT, seqeval, Gemini/Groq, schede dei modelli, bootstrap
+- [x] Appendice riproducibilità: comandi, versioni (torch 2.15.0+cu132, transformers 5.19.0), seed, struttura del repo
+- [ ] Revisione finale dei numeri: ogni valore nel testo deve coincidere con tabelle e JSONL (dopo XLM-R e varianti prompt)
 
 ### Logistica
 - [ ] Verificare su Almaesami data e iscrizione al 17 dicembre
@@ -253,3 +253,10 @@ Deadline confermate: relazione entro il **10 dicembre**, appello **17 dicembre**
 - **Numeri da non sbagliare**: media 3 seed = 0,9695 ± 0,0025, non 0,971 ± 0,002 (valore provvisorio della bozza). Per tipo: PER 0,984, LOC 0,980, ORG 0,972, MISC 0,882 (non 0,891, che è il solo seed 0)
 - **Secondo encoder avviato** il 9 novembre alle 11:27: `bash src/secondo_encoder.sh` (XLM-RoBERTa, seed 0 e 1, taglia piena, 4 epoche, ~25 min/run). Corretto il richiamo finale a `riassumi_seed.py` (il flag `--modello` non esisteva: ora passa la glob `outputs/test_ft_xlmr_s*.jsonl`). Da fare quando finisce: Tabella 7, Figura 3 (`figura_encoder.py` ancora da scrivere), errori condivisi anche per XLM-R
 - **Commit**: dopo la griglia (fatto o da fare subito), dopo il secondo encoder, dopo gli errori multi-seed, alla versione finale
+- **XLM-RoBERTa, primo tentativo fallito (11:35)**: `torch.OutOfMemoryError` a batch 32 (7,64 GB usati su 7,70). XLM-R base ha 278M parametri contro i 110M del BERT italiano, quindi la stessa config non entra in 8 GB. Ucciso il run del seed 1 (sarebbe crashito uguale) e aggiunto `--accum` a `addestra_ft.py`: micro-batch 8 × accumulo 4 = batch effettivo 32, con lo stesso schedule (lr, warmup, epoche) del BERT. La loss viene divisa per `accum`, l'ottimizzatore fa uno step ogni 4 micro-batch, `passi_previsti` e warmup contano gli step dell'ottimizzatore. Smoke test con `--max_steps 5 --n_train 200` passato (training, valutazione, salvataggio)
+- **Secondo encoder rilanciato alle 11:38** con la nuova config. Velocità ~109 frasi/s, memoria ~6 GB, nessun warning di OOM. Stima: ~13,5 min/epoca, ~54 min/run, ~2 h per i due seed (fine ~13:35). Nota: `valuta()` processa una frase alla volta, quindi la valutazione su 2000 frasi non rischia OOM
+- **Secondo encoder completato** il 9 novembre alle 13:17 (seed 0 alle 12:29, seed 1 alle 13:17; ~50 min/run con micro-batch 8 + accumulo 4). Risultati test 500: seed 0 → 0,957 (P 0,955, R 0,959); seed 1 → 0,948 (P 0,942, R 0,955). Media **0,9524 ± 0,0061**; senza MISC 0,9638 ± 0,0046; parziale 0,9681 ± 0,0034; confini 0,9701 ± 0,0061. Validazione: 0,9498 e 0,9503, migliore epoca 4 in entrambi (nessuna saturazione: possibile margine con più epoche o lr diverso)
+- **Lettura del risultato XLM-R**: il paradigma supervisionato regge (sopra Gemini zero di +4,9 [+2,9; +7,0], few di +4,0 [+2,0; +5,9], osiria di +7,6), ma XLM-R sta **1,7 punti sotto il BERT italiano** [+0,6; +3,0] e 1,5 sotto nickprock [−2,8; −0,2]. Senza MISC il vantaggio su Gemini few scende a +1,2 [−0,3; +2,8], non significativo. Conclusione per la relazione: il confronto va letto come due pipeline, non come misura pura del paradigma. Ipotesi del divario: pre-training multilingue vs solo italiano, tokenizer SentencePiece, protocollo non ottimizzato per XLM-R (278M parametri)
+- **Per tipo XLM-R** (media 2 seed): PER 0,976, LOC 0,963, ORG 0,918, MISC 0,868. Il divario dal BERT si concentra su ORG (−5,4 punti, ma solo 77 entità) e LOC (−1,7); su PER e MISC è sotto 1,5 punti
+- **Errori condivisi con XLM-R come sesto sistema**: entità non trovate da nessuno 12/1.014 (1,2%, erano 14 con cinque sistemi); le due recuperate sono "Maine" e "Slávičie"; "Baja"/"California" restano le uniche trovate solo dal BERT. Trovate da tutti: 847 (83,5%)
+- **Relazione aggiornata e ricompilata**: 24 pagine. §5.6 con Tabella 7 (2 seed + media), Figura 3, interpretazione e nota tecnica sull'accumulo del gradiente; §6.4 con il sesto sistema; §7.5 e §8 riscritti di conseguenza; abstract e presentazione allineati. Tabella 7 compattata con `&nbsp;` per evitare che "media ± ds" vada a capo

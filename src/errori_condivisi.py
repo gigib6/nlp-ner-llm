@@ -1,5 +1,6 @@
 import json
 from collections import Counter
+from pathlib import Path
 
 from allinea import risposta_a_tag
 from bio import ETICHETTE, entita_da_tag
@@ -13,6 +14,11 @@ SISTEMI = {
     "nickprock": "outputs/test_fine_tuned_nickprock.jsonl",
     "osiria": "outputs/test_fine_tuned_osiria.jsonl",
 }
+
+# Il secondo encoder entra nel conteggio solo quando le sue predizioni esistono;
+# cosi' lo script resta eseguibile anche prima di averlo addestrato.
+if Path("outputs/test_ft_xlmr_s0.jsonl").exists():
+    SISTEMI["xlmr"] = "outputs/test_ft_xlmr_s0.jsonl"
 
 dati = {}
 for riga in open(DATI):

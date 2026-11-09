@@ -20,7 +20,7 @@
 
 Questo lavoro confronta due modi di affrontare il riconoscimento di entità nominate (NER) in italiano sullo stesso benchmark: il prompting di modelli linguistici di grandi dimensioni (LLM) e il fine-tuning di un encoder. Usiamo il test italiano di WikiNEuRal, da cui estraiamo un sottoinsieme casuale di 500 frasi (seed 42), e valutiamo due LLM accessibili con quote gratuite, Gemini 3.1 Flash Lite e gpt-oss-120b (tramite Groq), in configurazione zero-shot e few-shot con otto esempi. Come termine di confronto addestriamo `dbmdz/bert-base-italian-cased` sullo split `train_it` ufficiale (88.400 frasi), con selezione del checkpoint su 2.000 frasi di `val_it` e test mai usato per le scelte di modello; valutiamo inoltre due modelli BERT già fine-tuned scaricati da Hugging Face. La metrica principale è l'F1 a livello di entità con match esatto, accompagnata da intervalli di confidenza bootstrap accoppiati e da tre varianti: senza MISC, a match parziale e sui soli confini.
 
-Il miglior LLM ottiene F1 0,912 (Gemini few-shot); il BERT addestrato da noi arriva a 0,970 (media 0,9695 ± 0,0025 su tre seed), eguaglia statisticamente il miglior modello pubblico (`nickprock`, 0,967) e supera i prompt di 5,7–6,6 punti. Il vantaggio si dimezza quando si rimuove MISC: la parte difficile del compito è fatta di convenzioni di annotazione che il prompt non trasmette. L'analisi degli errori mostra profili quasi identici tra il nostro modello e `nickprock`, e che solo l'1,4% delle entità del gold non è trovata da nessuno dei cinque sistemi. Il progetto comprende inoltre una curva di apprendimento da 500 a 88.400 frasi con tre seed, il confronto con un secondo encoder italiano (XLM-RoBERTa) e uno studio di robustezza dei prompt.
+Il miglior LLM ottiene F1 0,912 (Gemini few-shot); il BERT addestrato da noi arriva a 0,970 (media 0,9695 ± 0,0025 su tre seed), eguaglia statisticamente il miglior modello pubblico (`nickprock`, 0,967) e supera i prompt di 5,7–6,6 punti. Il vantaggio si dimezza quando si rimuove MISC: la parte difficile del compito è fatta di convenzioni di annotazione che il prompt non trasmette. L'analisi degli errori mostra profili quasi identici tra il nostro modello e `nickprock`, e che solo l'1,4% delle entità del gold non è trovata da nessuno dei cinque sistemi. Il progetto comprende inoltre una curva di apprendimento da 500 a 88.400 frasi con tre seed e il confronto con un secondo encoder multilingue (XLM-RoBERTa, 0,952): il vantaggio del paradigma supervisionato resta, ma una parte del margine dipende dall'encoder.
 
 # 1. Introduzione
 
@@ -301,7 +301,7 @@ La curva ha la forma attesa, con tre regimi ben distinti.
 
 **Il secondo tratto è quello che risponde alla domanda pratica.** Gemini zero-shot (0,903) viene superato tra 2.000 e 5.000 frasi, a circa 3.000; Gemini few-shot (0,912) a circa 3.700. Arrotondando, **bastano 3.000–4.000 frasi annotate per superare il prompting**, cioè il 3–4% del training set ufficiale. A 5.000 frasi l'F1 è 0,925 e a 10.000 è 0,944: il prompting è già stato superato di 2–3 punti.
 
-**Il terzo tratto è la corsa verso `nickprock`.** A 20.000 frasi l'F1 è 0,954, ancora 1,3 punti sotto il modello pubblico; a 44.000 è 0,9646, a 0,2 punti e dentro l'incertezza tra seed; a 88.400 è 0,9695. L'incrocio nominale con `nickprock` cade intorno a 60.000 frasi, ma la differenza a 44.000 è già compatibile con la parità. Da 20.000 a 44.000 la curva guadagna 1,1 punti, da 44.000 a 88.400 solo 0,5: **il plateau è a circa 0,965–0,970 e si raggiunge con metà del dataset**. Raddoppiare i dati da 44.000 a 88.400 costa circa mezz'ora di GPU in più per run (24 minuti contro 12) per mezzo punto di F1.
+**Il terzo tratto è la corsa verso `nickprock`.** A 20.000 frasi l'F1 è 0,954, ancora 1,3 punti sotto il modello pubblico; a 44.000 è 0,9646, a 0,2 punti e dentro l'incertezza tra seed; a 88.400 è 0,9695. L'incrocio nominale con `nickprock` cade intorno a 60.000 frasi, ma la differenza a 44.000 è già compatibile con la parità. Da 20.000 a 44.000 la curva guadagna 1,1 punti, da 44.000 a 88.400 solo 0,5: **il plateau è a circa 0,965–0,970 e si raggiunge con metà del dataset**. Raddoppiare i dati da 44.000 a 88.400 costa il doppio del tempo per run (24 minuti contro 12) per mezzo punto di F1.
 
 La distanza tra validazione e test è sistematica e vale 1,5–3 punti, sempre a favore del test. Non è un errore: il benchmark contiene solo frasi con almeno un'entità, mentre la validazione è un campione senza filtro e quindi include frasi facili senza entità. È la ragione per cui tutte le decisioni di modello sono prese sulla validazione e il test serve solo a misurare: se avessimo selezionato sul test, l'F1 riportato sarebbe ottimistico della stessa quantità.
 
@@ -313,21 +313,31 @@ Il confronto tra famiglie di modelli è confuso dal fatto che i due approcci usa
 
 L'ipotesi da testare è che il vantaggio del fine-tuning non dipenda da `dbmdz/bert-base-italian-cased`. Se XLM-RoBERTa ottiene un F1 simile, il risultato è robusto al modello; se ottiene molto meno, il confronto con il prompting va letto come il confronto tra una specifica pipeline e i LLM, non tra due paradigmi. Il tokenizer diverso (prefissi `▁`, subword più granulari, assenza di `token_type_ids`) richiede di verificare l'allineamento parola-subword prima di addestrare: il nostro `addestra_ft.py` gestisce già l'assenza di `token_type_ids` nel collatore.
 
-**Risultati XLM-RoBERTa (in aggiornamento).** Due run (seed 0 e 1) sulla taglia piena (88.400 frasi, 4 epoche). Lo script `src/secondo_encoder.sh` lancia l'addestramento, salva predizioni e stato, e chiama `riassumi_seed.py --modello xlmr` per la tabella comparativa.
+**Risultati.** Due run (seed 0 e 1) sulla taglia piena, con lo stesso protocollo. La Tabella 7 riporta le metriche.
 
 | Sistema | P | R | F1 esatto | F1 senza MISC | F1 parziale | F1 solo confini |
 |---|---|---|---|---|---|---|
-| BERT ft WikiNEuRal (media 3 seed) | 0,971 | 0,968 | **0,970** | 0,981 | 0,978 | 0,980 |
-| XLM-RoBERTa (seed 0) | [P] | [R] | [F1] | [noMISC] | [parz] | [conf] |
-| XLM-RoBERTa (seed 1) | [P] | [R] | [F1] | [noMISC] | [parz] | [conf] |
-| XLM-RoBERTa (media ± ds) | [P] | [R] | [F1] | [noMISC] | [parz] | [conf] |
+| BERT ft (media 3 seed) | 0,971 | 0,968 | **0,970&nbsp;±&nbsp;0,003** | 0,981 | 0,978 | 0,980 |
+| XLM-RoBERTa (seed 0) | 0,955 | 0,959 | 0,957 | 0,967 | 0,970 | 0,974 |
+| XLM-RoBERTa (seed 1) | 0,942 | 0,955 | 0,948 | 0,961 | 0,966 | 0,966 |
+| XLM-RoBERTa (media ± ds) | 0,948&nbsp;±&nbsp;0,009 | 0,957&nbsp;±&nbsp;0,003 | **0,952&nbsp;±&nbsp;0,006** | 0,964&nbsp;±&nbsp;0,005 | 0,968&nbsp;±&nbsp;0,003 | 0,970&nbsp;±&nbsp;0,006 |
 
-<p class="didascalia"><b>Tabella 7.</b> Confronto tra encoder: dbmdz/bert-base-italian-cased vs xlm-roberta-base, stessa procedura, stessi dati.</p>
+<p class="didascalia"><b>Tabella 7.</b> Confronto tra encoder: <code>dbmdz/bert-base-italian-cased</code> (3 seed) e <code>xlm-roberta-base</code> (2 seed), stessa procedura e stessi dati.</p>
 
 <figure>
 <img src="figura_encoder.png" alt="Confronto encoder">
-<figcaption><b>Figura 3.</b> F1 esatto (match esatto) dei due encoder su 500 frasi, con intervalli di confidenza bootstrap (2.000 ricampionamenti) per il BERT e media ± ds per XLM-RoBERTa (2 seed).</figcaption>
+<figcaption><b>Figura 3.</b> F1 esatto sul benchmark di 500 frasi per i due encoder. I punti sono i singoli seed, le barre la media ± deviazione standard; la linea tratteggiata è <code>nickprock</code> (0,967). Asse verticale troncato a 0,93.</figcaption>
 </figure>
+
+XLM-RoBERTa ottiene **0,9524 ± 0,0061**, cioè **1,7 punti sotto** il BERT italiano (differenza +1,7 a favore del BERT, intervallo [+0,6; +3,0]) e **1,5 punti sotto** `nickprock` [−2,8; −0,2]. Resta però sopra tutti i sistemi a prompting: **+4,9** su Gemini zero-shot [+2,9; +7,0], **+4,0** su few-shot [+2,0; +5,9] e **+7,6** su `osiria` [+5,5; +10,0].
+
+Il risultato falsifica in parte l'ipotesi di partenza, e va detto con chiarezza: **il vantaggio del fine-tuning non è interamente un effetto del paradigma, una parte dipende dall'encoder**. Il paradigma supervisionato resta superiore al prompting anche con XLM-RoBERTa, ma il margine si riduce, e senza MISC il vantaggio su Gemini few-shot scende a +1,2 punti [−0,3; +2,8], non significativo. Il confronto principale va quindi letto come il confronto tra **due pipeline** (un BERT italiano addestrato in-domain contro LLM guidati da prompt), non come una misura pura di «supervisionato contro prompting».
+
+Perché XLM-RoBERTa vada peggio non è separabile con i dati disponibili, ma tre ipotesi sono plausibili. (i) Il pre-training multilingue distribuisce la capacità su un centinaio di lingue, mentre `dbmdz` è addestrato solo su italiano. (ii) Il tokenizer SentencePiece con 250.000 unità segmenta diversamente le parole italiane e cambia la granularità delle rappresentazioni. (iii) Il protocollo è stato tenuto identico per isolare il modello, ma XLM-RoBERTa ha 278M parametri contro 110M e potrebbe richiedere un learning rate o un numero di epoche diverso: la validazione è ancora al massimo all'ultima epoca (0,9498 e 0,9503), quindi non c'è saturazione e l'addestramento non è stato ottimizzato per questo modello. La scelta di non ottimizzarlo è corretta per il confronto, ma rende 0,952 un **limite inferiore** della qualità ottenibile con XLM-RoBERTa.
+
+Il divario per tipo si concentra su ORG (0,918 contro 0,972) e LOC (0,963 contro 0,980); su PER (0,976 contro 0,984) e MISC (0,868 contro 0,882) è inferiore al punto e mezzo. Con 77 entità ORG per seed, però, la differenza per tipo è rumorosa e va letta come indizio.
+
+Un dettaglio tecnico che vale la pena dichiarare: XLM-RoBERTa non entra negli 8 GB della GPU con batch 32, quindi è stato addestrato con micro-batch 8 e accumulo del gradiente su 4 passi. Il batch effettivo resta 32 e lo schedule (learning rate, warmup, epoche) è identico a quello del BERT; cambia solo il modo in cui la memoria viene usata, non l'ottimizzazione.
 
 ## 5.7 Robustezza dei prompt
 
@@ -437,9 +447,9 @@ Per capire quanta parte dei disaccordi dipende dal gold, abbiamo contato, sulle 
 
 <p class="didascalia"><b>Tabella 11.</b> Distribuzione delle 1.014 entità gold per numero di sistemi che le riconoscono (match esatto).</p>
 
-Il dato importante è che il modello supervisionato recupera **due** delle sedici entità che i quattro sistemi precedenti non trovavano: «Baja» e «California» (ID 9038), che il gold separa in due LOC adiacenti. È l'unico caso in cui il BERT trova qualcosa che nessun altro trova, e non è un recupero di conoscenza: è la lettura corretta di un artefatto di annotazione. Le 14 entità che restano non trovate da nessuno sono «Regan», «Lo», «squalo», «I», «RAM», «Maine», «Slávičie», «Crist», «Brasile», «Ray-Ban», «Aviator», «Sarmati», «Iazigi» e «Mitridate»: casi ambigui o errori del gold. Sei di esse appartengono a coppie di entità adiacenti («Lo»/«squalo», «Ray-Ban»/«Aviator», «Sarmati»/«Iazigi») che i sistemi tendono a restituire come un'unica entità.
+Il dato importante è che il modello supervisionato recupera **due** delle sedici entità che i quattro sistemi precedenti non trovavano: «Baja» e «California» (ID 9038), che il gold separa in due LOC adiacenti. È l'unico caso in cui il BERT trova qualcosa che nessun altro trova, e non è un recupero di conoscenza: è la lettura corretta di un artefatto di annotazione. Le 14 entità che restano non trovate da nessuno sono «Regan», «Lo», «squalo», «I», «RAM», «Maine», «Slávičie», «Crist», «Brasile», «Ray-Ban», «Aviator», «Sarmati», «Iazigi» e «Mitridate»: casi ambigui o errori del gold. Sei di esse appartengono a coppie di entità adiacenti («Lo»/«squalo», «Ray-Ban»/«Aviator», «Sarmati»/«Iazigi») che i sistemi tendono a restituire come un'unica entità. Aggiungendo XLM-RoBERTa come sesto sistema le entità non trovate da nessuno scendono a **12 su 1.014 (1,2%)**: le due recuperate sono «Maine» e «Slávičie», due casi di confine che nessun altro sistema restituisce esattamente. Il quadro non cambia: la parte di rumore recuperabile con più supervisione resta marginale, e le entità trovate da tutti scendono dall'84,2% all'83,5% solo perché il sesto sistema è un vincolo in più.
 
-Questo ridimensiona l'ipotesi che il rumore del gold sia la spiegazione principale degli errori dei sistemi a prompting: una parte del rumore non è recuperabile nemmeno da un modello addestrato sugli stessi dati. Il valore 1,4% è un limite inferiore e un indizio, non una stima del rumore: un'entità annotata male ma trovata per caso da un sistema non compare, e cinque sistemi diversi possono sbagliare insieme per altri motivi (nomi ambigui, convenzioni diffuse). La conclusione prudente è che la maggior parte degli errori è specifica dei sistemi, mentre le differenze di convenzione sui confini e su MISC spiegano una parte dei restanti.
+Questo ridimensiona l'ipotesi che il rumore del gold sia la spiegazione principale degli errori dei sistemi a prompting: una parte del rumore non è recuperabile nemmeno da un modello addestrato sugli stessi dati. Il valore 1,4% (1,2% con sei sistemi) è un limite inferiore e un indizio, non una stima del rumore: un'entità annotata male ma trovata per caso da un sistema non compare, e sistemi diversi possono sbagliare insieme per altri motivi (nomi ambigui, convenzioni diffuse). La conclusione prudente è che la maggior parte degli errori è specifica dei sistemi, mentre le differenze di convenzione sui confini e su MISC spiegano una parte dei restanti.
 
 # 7. Discussione e limiti
 
@@ -481,7 +491,7 @@ Un secondo limite è la lingua e il dominio: i risultati valgono per l'italiano 
 
 ## 7.5 Limiti
 
-- **Confronto tra famiglie non controllato**: architettura, dati, conversione dell'output e quote sono diversi. Il secondo encoder (Sezione 5.6, XLM-RoBERTa) riduce questo problema, ma non lo elimina (un solo modello addizionale).
+- **Confronto tra famiglie non controllato**: architettura, dati, conversione dell'output e quote sono diversi. Il secondo encoder (Sezione 5.6) riduce il problema, ma non lo elimina: XLM-RoBERTa va 1,7 punti sotto il BERT italiano, quindi il livello assoluto del fine-tuning dipende anche dal modello scelto.
 - **`nickprock`**: scheda incoerente con le etichette, dati di addestramento incerti, possibile sovrapposizione con il test non verificabile, mappatura a quattro tipi scelta da noi.
 - **Un solo campione di esempi few-shot** e una sola esecuzione per configurazione: la temperatura 0 non garantisce risultati identici tra esecuzioni.
 - **Intervalli di confidenza** solo sulla variabilità delle frasi; i confronti a coppie sono molti e non corretti per test multipli.
@@ -494,17 +504,19 @@ Un secondo limite è la lingua e il dominio: i risultati valgono per l'italiano 
 - **Pretraining su Wikipedia**: la sovrapposizione con WikiNEuRal non è verificabile e non è eliminabile con i dati disponibili.
 - **Curva di apprendimento**: iperparametri fissi per tutte le taglie; nessun tuning per taglia; 3 seed misurano variabilità di inizializzazione, non di configurazione.
 - **Robustezza prompt**: solo 300 frasi (non 500) per limiti di quota; solo 3 parafrasi zero-shot; solo Gemini e Groq; varianza stimata su campione piccolo.
-- **Secondo encoder**: solo XLM-RoBERTa testato (2 seed); non testati altri encoder italiani (UmBERTo, GilBERTo, ELECTRA italiano).
+- **Secondo encoder**: solo XLM-RoBERTa testato (2 seed), con il protocollo del BERT italiano e senza tuning specifico (validazione ancora in crescita all'ultima epoca); non testati altri encoder italiani (UmBERTo, GilBERTo, ELECTRA italiano).
 
 # 8. Conclusioni
 
 Sul NER italiano, LLM guidati solo da un prompt raggiungono F1 attorno a 0,87–0,91 con il match esatto (0,92–0,95 senza MISC), un risultato vicino a quello di un modello BERT fine-tuned non affine al test (0,877) ma inferiore a un modello fine-tuned in-domain (0,970). Gli esempi nel prompt danno un guadagno modesto e dipendono dal modello. L'incertezza maggiore riguarda la categoria MISC e le convenzioni di annotazione: il match parziale e l'analisi degli errori condivisi mostrano che una parte dei divari non è qualità del modello.
 
-Il modello fine-tuned eguaglia un modello pubblico dello stesso encoder (`nickprock`, 0,967) con un addestramento documentato e senza sovrapposizione esatta con il test. L'analisi degli errori mostra profili quasi identici: stesse categorie, stesse quantità, stessi casi ambigui. Il rumore del gold limita il tetto raggiungibile a circa 0,993 e spiega una parte degli errori residui, ma non tutti: le entità che nessun sistema trova restano 14 su 1.014 anche dopo la supervisione.
+Il modello fine-tuned eguaglia un modello pubblico dello stesso encoder (`nickprock`, 0,967) con un addestramento documentato e senza sovrapposizione esatta con il test. L'analisi degli errori mostra profili quasi identici: stesse categorie, stesse quantità, stessi casi ambigui. Il rumore del gold limita il tetto raggiungibile a circa 0,993 e spiega una parte degli errori residui, ma non tutti: le entità che nessun sistema trova restano 12 su 1.014 anche includendo il secondo encoder.
 
 La curva di apprendimento dimostra che il fine-tuning supera il prompting già con circa 3.000–4.000 frasi e satura oltre le 44.000: l'intero dataset non è necessario per raggiungere il plateau.
 
-In pratica, un LLM è una soluzione senza addestramento e senza dati annotati, ma costa più token e tempo di un BERT di dimensioni modeste che gira su CPU; la scelta dipende da quanto si controllano le convenzioni di annotazione e da quanti dati e risorse si hanno. Gli sviluppi naturali sono tre: la curva di apprendimento per quantificare i dati necessari, il confronto con un secondo encoder per separare paradigma e modello, e lo studio di robustezza dei prompt per separare la qualità del modello dalla qualità della formulazione. La valutazione su domini diversi da Wikipedia resta il passo successivo, perché è lì che il vantaggio del pre-training sulla stessa fonte non è più un fattore confondente.
+Il secondo encoder conferma il segno ma riduce il margine: XLM-RoBERTa, con lo stesso protocollo, ottiene 0,952, ancora 4,0 punti sopra Gemini few-shot ma 1,7 sotto il BERT italiano. Una parte del vantaggio dipende quindi dall'encoder e dalla sua messa a punto, non solo dal paradigma.
+
+In pratica, un LLM è una soluzione senza addestramento e senza dati annotati, ma costa più token e tempo di un BERT di dimensioni modeste che gira su CPU; la scelta dipende da quanto si controllano le convenzioni di annotazione e da quanti dati e risorse si hanno. Il lavoro lascia tre sviluppi: lo studio di robustezza dei prompt, per separare la qualità del modello dalla qualità della formulazione; l'ottimizzazione specifica di XLM-RoBERTa, che con il protocollo del BERT italiano non ha saturato e potrebbe recuperare parte del divario; la valutazione su domini diversi da Wikipedia, dove il vantaggio del pre-training sulla stessa fonte non è più un fattore confondente.
 
 # 9. Riproducibilità
 

@@ -40,7 +40,7 @@
 | Asse | Domanda | Risposta |
 |---|---|---|
 | **Curva di apprendimento** (8 taglie × 3 seed) | Quanti dati servono per battere il prompting? | Superiamo Gemini zero/few-shot a **~3.000–4.000 frasi**; a 44.000 siamo a 0,2 punti da nickprock; saturazione oltre 44.000 (+0,5 pts) |
-| **Secondo encoder** (XLM-RoBERTa) | Il vantaggio dipende dal modello BERT? | [In corso: 2 seed, stesso protocollo] |
+| **Secondo encoder** (XLM-RoBERTa) | Il vantaggio dipende dal modello BERT? | In parte sì: XLM-R 0,952, ancora +4,0 sul prompting ma −1,7 dal BERT italiano |
 | **Robustezza prompt** (3 parafrasi, 2 ordini, 2 formati) | Quanto pesa la formulazione? | Varianza tra prompt ≪ divario prompting/ft (ds ft ≈ 0,002) |
 
 ---
@@ -81,7 +81,7 @@
 
 ## 8. Frase da ricordare all'orale
 
-> *"Non è che il fine-tuning 'sappia più cose': impara le convenzioni di annotazione che un prompt non può trasmettere in poche righe. La curva di apprendimento mostra che bastano poche migliaia di frasi per superare il prompting, e il secondo encoder conferma che il risultato è robusto al cambio di modello."*
+> *"Non è che il fine-tuning 'sappia più cose': impara le convenzioni di annotazione che un prompt non può trasmettere in poche righe. La curva mostra che bastano poche migliaia di frasi per superare il prompting; il secondo encoder mostra che il paradigma regge, ma che una parte del margine dipende dal modello: XLM-RoBERTa sta 1,7 punti sotto il BERT italiano."*
 
 ---
 
@@ -93,7 +93,7 @@
 | "È significativo?" | Sì, bootstrap 95% non include lo zero |
 | "Senza MISC?" | Divario dimezzato (+3,0/+3,6) → convenzioni MISC |
 | "Quanti dati servono?" | ~3–4k per battere prompting; ~44k per avvicinarsi al plateau |
-| "Dipende dal modello?" | XLM-RoBERTa in corso, stessa procedura |
+| "Dipende dal modello?" | In parte: XLM-R 0,952 vs BERT 0,970. Il paradigma regge, il livello assoluto dipende dall'encoder |
 | "Gli errori sono diversi?" | Sì: BERT impara convenzioni (pochi errori strutturali); LLM fanno errori semantici + disallineamento output |
 | "Il gold è pulito?" | No, silver, 1,4% entità non trovate da nessuno, tetto 0,993 |
 | "Perché non avete corretto il gold?" | Per confrontabilità con altri lavori sullo stesso dataset |
