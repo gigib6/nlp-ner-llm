@@ -1,0 +1,61 @@
+{
+  "descrizione": "Varianti del prompt per lo studio di robustezza (Sezione 5.7). Tutte valutate sulle prime 300 frasi del benchmark (seed 42). Ogni variante ha una run zero-shot e una few-shot con gli stessi 8 esempi (seed 11).",
+  "base_zero_shot": {
+    "id": "zs_base",
+    "descrizione": "Prompt zero-shot originale (Appendice A)",
+    "testo": "Sei un sistema di Named Entity Recognition per l'italiano.\nEstrai dalla frase tutte le entità nominate e classificale in uno di questi tipi:\n- PER: persone\n- LOC: luoghi (città, paesi, regioni, fiumi, monti, ecc.)\n- ORG: organizzazioni (società, enti, partiti, squadre, ecc.)\n- MISC: altre entità nominate (opere, programmi, prodotti, eventi, missioni, ecc.)\n\nRispondi solo con un array JSON di oggetti con i campi \"text\" (il testo esatto come compare nella frase) e \"type\" (PER, LOC, ORG o MISC).\nScrivi l'array compatto, su una sola riga.\nSe nella frase non ci sono entità, rispondi con [].\nNon aggiungere altro testo."
+  },
+  "parafrasi": [
+    {
+      "id": "zs_parafrasi1",
+      "descrizione": "Definizioni più estese per MISC, ordine tipi diverso",
+      "testo": "Agisci come un estrattore di entità nominate per testi in italiano.\nIdentifica tutte le entità e assegnale una categoria tra:\n- ORG: organizzazioni, aziende, istituzioni, partiti, squadre\n- PER: persone reali o personaggi\n- LOC: località geografiche (città, stati, fiumi, monti, regioni)\n- MISC: tutto il resto che è un nome proprio (titoli di opere, nomi di programmi TV, prodotti, eventi storici, missioni spaziali, premi, leggi)\n\nOutput: solo un array JSON compatto di oggetti {\"text\": \"...\", \"type\": \"...\"}. Usa PER, LOC, ORG, MISC. Se nessuna entità, restituisci []. Nient'altro."
+    },
+    {
+      "id": "zs_parafrasi2",
+      "descrizione": "Stile istruzionale più formale, esempi inline nella definizione",
+      "testo": "COMPITO: Named Entity Recognition (NER) per l'italiano.\nDato un elenco di token (parole e punteggiatura separati da spazio), restituisci tutte le entità nominate trovate.\nCATEGORIE:\n1. PER  -- nomi di persona (es. \"Mario Rossi\", \"Dante\")\n2. LOC  -- nomi di luogo (es. \"Roma\", \"fiume Po\", \"Alpi\")\n3. ORG  -- organizzazioni (es. \"ONU\", \"Fiat\", \"Juventus\")\n4. MISC -- altre entità nominate (es. \"Divina Commedia\", \"Apollo 11\", \"iPhone\")\nFORMATO RISPOSTA: array JSON su una riga, oggetti con chiavi \"text\" e \"type\". Tipo in {PER,LOC,ORG,MISC}. Se assenti: [].\nNon scrivere spiegazioni."
+    },
+    {
+      "id": "zs_parafrasi3",
+      "descrizione": "Prompt minimo, solo definizioni essenziali",
+      "testo": "Estrai entità nominate dal testo italiano. Tipi: PER (persona), LOC (luogo), ORG (organizzazione), MISC (altro: opere, eventi, prodotti, missioni). Rispondi solo con JSON array: [{\"text\":\"...\",\"type\":\"PER|LOC|ORG|MISC\"},...]. Se nessuna: []."
+    }
+  ],
+  "varianti_few_shot": [
+    {
+      "id": "fs_ordine_esempi_1",
+      "descrizione": "Stessi 8 esempi, ordine: 2 PER, 2 LOC, 2 ORG, 2 MISC (originale: seed 11)",
+      "base": "zs_base"
+    },
+    {
+      "id": "fs_ordine_esempi_2",
+      "descrizione": "Stessi 8 esempi, ordine mescolato (seed 999)",
+      "base": "zs_base"
+    },
+    {
+      "id": "fs_formato_output_json_pretty",
+      "descrizione": "Stesso prompt few-shot, ma chiede JSON indentato (non compatto)",
+      "testo_aggiuntivo": "Scrivi l'array JSON con indentazione (più righe), non compatto."
+    }
+  ],
+  "formati_output": [
+    {
+      "id": "out_json_compact",
+      "descrizione": "Array JSON su una riga (default)",
+      "istruzione": "Scrivi l'array compatto, su una sola riga."
+    },
+    {
+      "id": "out_json_pretty",
+      "descrizione": "Array JSON indentato",
+      "istruzione": "Scrivi l'array JSON con indentazione (più righe)."
+    }
+  ],
+  "piano_esecuzione": {
+    "frase": "prime 300 del benchmark (seed 42)",
+    "modelli": ["Gemini 3.1 Flash Lite", "Groq gpt-oss-120b"],
+    "run_totali": "3 parafrasi × 2 modelli × 2 configurazioni (zs/fs) + 2 ordini esempi × 2 modelli + 2 formati × 2 modelli = 24 run",
+    "stima_quota_giornaliera": "Gemini: 300 frasi × 6 varianti zero-shot ≈ 1800 richieste (serve 4 giorni a 500/giorno). Groq: 300 × 6 × token ≈ gestibile in 1 giorno.",
+    "nota": "Conviene valutare solo Gemini per le 3 parafrasi zero-shot (1800 richieste su 4 giorni), e per few-shot solo l'ordine degli esempi (2 varianti × 300 = 600). Groq solo su base + 1 parafrasi per confronto rapido."
+  }
+}
