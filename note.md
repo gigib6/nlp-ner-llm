@@ -261,3 +261,10 @@ Deadline confermate: relazione entro il **10 dicembre**, appello **17 dicembre**
 - **Errori condivisi con XLM-R come sesto sistema**: entità non trovate da nessuno 12/1.014 (1,2%, erano 14 con cinque sistemi); le due recuperate sono "Maine" e "Slávičie"; "Baja"/"California" restano le uniche trovate solo dal BERT. Trovate da tutti: 847 (83,5%)
 - **Relazione aggiornata e ricompilata**: 24 pagine. §5.6 con Tabella 7 (2 seed + media), Figura 3, interpretazione e nota tecnica sull'accumulo del gradiente; §6.4 con il sesto sistema; §7.5 e §8 riscritti di conseguenza; abstract e presentazione allineati. Tabella 7 compattata con `&nbsp;` per evitare che "media ± ds" vada a capo
 - **Handoff per Simone creato**: `handoff_simone.md` con stato della relazione, cosa produrre, comandi per le varianti, piano quota su 7 giorni, struttura della §5.7, criteri di lettura della varianza (soglie 0,01/0,03/0,05), scadenze (conferma 20 nov, run 30 nov, testo 5 dic) e commit di riferimento
+
+## 17 novembre
+
+- **Slide per l'esposizione create**: `slide/slide.md` + `slide/stile_slide.css` + `src/compila_slide.py`, compilate in `slide/slide.pdf` (22 slide, 16:9). Struttura: problema e RQ, dati, sistemi, metodo, risultati principali, barre, senza MISC, per tipo, few-shot, curva, tre regimi, XLM-R e interpretazione, errori, gold, meccanismi, costi, limiti, conclusioni, chiusura
+- **Scelte grafiche**: stesso blu della relazione (#2b6cb0), tabelle leggibili, barre orizzontali con asse troncato 0,85–1,00 dichiarato in nota, figure riprese da `report/`. Le slide non contengono la §5.7, ancora senza risultati
+- **Note per l'orale** in `slide/note_orali.md`: tempi per slide (~15–17 min), cosa dire, domande probabili con risposta breve, percorso ridotto da 10 minuti
+- **README aggiornato** con la cartella `slide/` e il comando di compilazione

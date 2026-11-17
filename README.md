@@ -62,6 +62,7 @@ La valutazione dei modelli già addestrati funziona su CPU; il fine-tuning su CP
 | `risultati/seed.csv`, `seed_xlmr.csv` | metriche per seed del BERT e di XLM-RoBERTa |
 | `risultati/stato/` | stato di ogni run di fine-tuning (epoca migliore, F1 di validazione, tempi) |
 | `report/` | relazione Markdown/PDF, figure e foglio di stile |
+| `slide/` | slide 16:9 (PDF), sorgente Markdown, stile e note per l'esposizione |
 | `relazione/` | versione `.docx` di riferimento |
 | `logs_ft/`, `modelli/` | log e checkpoint di addestramento (esclusi da git) |
 | `note.md` | diario delle decisioni e dei risultati |
@@ -186,6 +187,15 @@ python src/compila_relazione.py --html    # conserva anche report/relazione.html
 ```
 
 La pipeline è Markdown → HTML → PDF con WeasyPrint (niente LaTeX). WeasyPrint richiede le librerie di sistema Pango/Cairo; su Fedora: `sudo dnf install pango cairo gdk-pixbuf2`. Le figure sono cercate in `report/` e possono essere PDF o PNG.
+
+Le slide si compilano con lo stesso approccio (16:9, una slide per blocco separato da `---`):
+
+```bash
+python src/compila_slide.py            # slide/slide.md -> slide/slide.pdf
+python src/compila_slide.py --html     # conserva anche slide/slide.html
+```
+
+Il testo da dire, i tempi e le domande probabili sono in `slide/note_orali.md`.
 
 ## Script principali
 
