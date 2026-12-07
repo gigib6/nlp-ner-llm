@@ -8,10 +8,12 @@ Calcola dai file di predizioni (formato standard dei JSONL in outputs/):
 e aggrega media e deviazione standard sui seed.
 
 Uso:
-    .venv/bin/python src/riassumi_seed.py outputs/test_ft_n88000_s*.jsonl
-    .venv/bin/python src/riassumi_seed.py --n 300 outputs/test_ft_n88000_s*.jsonl
+    .venv/bin/python src/riassumi_seed.py outputs/test_ft_n88400_s*.jsonl
+    .venv/bin/python src/riassumi_seed.py --n 300 outputs/test_ft_n88400_s*.jsonl
+    .venv/bin/python src/riassumi_seed.py --out risultati/seed_xlmr.csv \
+        outputs/test_ft_xlmr_s*.jsonl
 
-Scrive risultati/seed.csv.
+Scrive risultati/seed.csv, o il file indicato con --out.
 """
 
 import argparse
@@ -26,6 +28,8 @@ p = argparse.ArgumentParser()
 p.add_argument("files", nargs="+")
 p.add_argument("--dati", default="data/test_subset.jsonl")
 p.add_argument("--n", type=int, default=500)
+p.add_argument("--out", default="risultati/seed.csv",
+               help="CSV di uscita (per XLM-RoBERTa: risultati/seed_xlmr.csv)")
 a = p.parse_args()
 
 dati = {}
@@ -115,8 +119,8 @@ for file in a.files:
 print()
 metriche = [("esatto", "p"), ("esatto", "r"), ("esatto", "f1"),
             ("esatto_nomisc", "f1"), ("parziale", "f1"), ("solo_confini", "f1")]
-Path("risultati").mkdir(exist_ok=True)
-with open("risultati/seed.csv", "w") as f:
+Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+with open(a.out, "w") as f:
     f.write("metrica," + ",".join(r["file"] for r in righe) + ",media,ds\n")
     for nome, campo in metriche:
         valori = [r[nome][campo] for r in righe]

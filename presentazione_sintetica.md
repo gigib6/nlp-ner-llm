@@ -41,7 +41,7 @@
 |---|---|---|
 | **Curva di apprendimento** (8 taglie × 3 seed) | Quanti dati servono per battere il prompting? | Superiamo Gemini zero/few-shot a **~3.000–4.000 frasi**; a 44.000 siamo a 0,2 punti da nickprock; saturazione oltre 44.000 (+0,5 pts) |
 | **Secondo encoder** (XLM-RoBERTa) | Il vantaggio dipende dal modello BERT? | In parte sì: XLM-R 0,952, ancora +4,0 sul prompting ma −1,7 dal BERT italiano |
-| **Robustezza prompt** (3 parafrasi, 2 ordini, 2 formati) | Quanto pesa la formulazione? | Varianza tra prompt ≪ divario prompting/ft (ds ft ≈ 0,002) |
+| **Robustezza prompt** (3 parafrasi, 2 ordini, 2 formati) | Quanto pesa la formulazione? | In corso (Sezione 5.7): da confrontare con la ds tra seed (≈0,005 sulle 300 frasi) e con il divario (≈0,067) |
 
 ---
 
@@ -59,9 +59,9 @@
 
 ## 6. Conclusione pratica
 
-> **Il fine-tuning in-domain batte il prompting di 6–7 punti F1, ma metà del divario è imparare le convenzioni del dataset (MISC, confini, titoli), non "conoscenza del mondo". Su PER/LOC/ORG il prompting è già a 0,92–0,98.**
+> **Il fine-tuning in-domain batte il prompting di 6–7 punti F1, ma metà del divario è imparare le convenzioni del dataset (MISC, confini, titoli), non "conoscenza del mondo". Su PER il prompting è già a 0,98, su LOC e ORG a 0,89–0,94.**
 >
-> **Serve poco dati: 2–5k frasi annotate bastano per superare il prompting; 20–44k per eguagliare un modello pubblico forte.**
+> **Servono pochi dati: 3–4k frasi annotate bastano per superare il prompting; 20–44k per eguagliare un modello pubblico forte.**
 >
 > **Il prompting vince quando: non hai dati annotati, dominio nuovo, entità emergenti. Il fine-tuning vince quando: hai convenzioni fisse, serve formato rigido, vuoi inferenza locale/gratuita/riproducibile.**
 

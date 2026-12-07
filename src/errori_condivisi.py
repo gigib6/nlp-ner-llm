@@ -1,3 +1,4 @@
+import argparse
 import json
 from collections import Counter
 from pathlib import Path
@@ -15,9 +16,14 @@ SISTEMI = {
     "osiria": "outputs/test_fine_tuned_osiria.jsonl",
 }
 
+p = argparse.ArgumentParser()
+p.add_argument("--senza_xlmr", action="store_true",
+               help="esclude XLM-RoBERTa: riproduce la Tabella 11 (cinque sistemi)")
+a = p.parse_args()
+
 # Il secondo encoder entra nel conteggio solo quando le sue predizioni esistono;
 # cosi' lo script resta eseguibile anche prima di averlo addestrato.
-if Path("outputs/test_ft_xlmr_s0.jsonl").exists():
+if Path("outputs/test_ft_xlmr_s0.jsonl").exists() and not a.senza_xlmr:
     SISTEMI["xlmr"] = "outputs/test_ft_xlmr_s0.jsonl"
 
 dati = {}

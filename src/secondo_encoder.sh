@@ -59,4 +59,4 @@ for s in "${SEEDS[@]}"; do
 done
 
 echo "Secondo encoder completato: $(date)"
-.venv/bin/python src/riassumi_seed.py outputs/test_ft_xlmr_s*.jsonl
+.venv/bin/python src/riassumi_seed.py --out risultati/seed_xlmr.csv outputs/test_ft_xlmr_s*.jsonl

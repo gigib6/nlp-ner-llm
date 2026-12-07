@@ -158,7 +158,7 @@ MISC è definita per esclusione: il prompt non può trasmettere in poche righe c
 
 - **PER** è quasi risolto da tutti: 0,96–0,99
 - il divario si apre su **LOC** (−5,3), **ORG** (−7,9) e soprattutto **MISC** (−24,6)
-- su MISC gli LLM hanno precision ≈ 0,4–0,56: assegnano MISC molto più spesso del gold
+- su MISC gli LLM hanno precision ≈ 0,44–0,60: assegnano MISC molto più spesso del gold
 - `osiria`, addestrato su convenzioni diverse, sbaglia ORG come i modelli a prompting
 
 **La categoria «altro» è il vero test delle convenzioni del dataset.**
@@ -225,7 +225,7 @@ MISC è definita per esclusione: il prompt non può trasmettere in poche righe c
 | Encoder | F1 esatto | vs BERT italiano |
 |---|---|---|
 | BERT italiano (3 seed) | **0,970** ± 0,003 | — |
-| XLM-RoBERTa (2 seed) | **0,952** ± 0,006 | **−1,7** [+0,6; +3,0] |
+| XLM-RoBERTa (2 seed) | **0,952** ± 0,006 | **−1,7** [−3,0; −0,6] |
 
 - XLM-R resta **sopra tutti i prompt**: +4,9 su Gemini zero, +4,0 su few-shot
 - ma è **1,5 punti sotto** `nickprock` [−2,8; −0,2]
@@ -304,14 +304,14 @@ Tre ipotesi, non separabili con i dati disponibili:
 
 ## Quanto costa?
 
-| Sistema | Token prompt | Token risposta | Costo per 500 frasi |
+| Sistema | Token prompt | Token risposta | Tempo per una run |
 |---|---|---|---|
 | BERT ft, training | – | – | ~25 min su RTX 4060 |
-| BERT ft, inferenza | – | – | ~40 s su CPU, nessuna quota |
-| Gemini zero-shot | 226 | 25 | ~40 s |
-| Gemini few-shot | 571 | 25 | ~40 s |
-| Groq zero-shot | 300 | 78 | ~4 min |
-| Groq few-shot | 639 | 77 | ~7 min |
+| BERT ft, inferenza | – | – | ~40 s su CPU (500 frasi), nessuna quota |
+| Gemini zero-shot | 226 | 25 | ~40 min (500 frasi, 15 richieste/min) |
+| Gemini few-shot | 571 | 25 | ~40 min (500 frasi, 15 richieste/min) |
+| Groq zero-shot | 300 | 78 | ~25 min (300 frasi) |
+| Groq few-shot | 639 | 77 | ~40 min (300 frasi), oltre la quota di token giornaliera |
 
 **Prompting**: zero addestramento, ma quote, latenza e dipendenza da un servizio esterno.
 

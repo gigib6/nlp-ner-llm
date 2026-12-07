@@ -66,8 +66,6 @@ L'annotazione è semi-automatica: le entità sono propagate da risorse esistenti
 
 Per contenere tempi e quote abbiamo valutato un sottoinsieme casuale di 500 frasi del test (seed 42). L'ordine delle frasi resta casuale, quindi ogni prefisso (per esempio le prime 300) è a sua volta un campione casuale. Groq è stato valutato solo sulle prime 300 frasi per il limite giornaliero di token, e i confronti tra sistemi si fanno sempre sulle stesse frasi.
 
-**Tabella 1.** Entità per tipo nel sottoinsieme (conteggio dei tag B-).
-
 | Tipo | 500 frasi | prime 300 frasi |
 |---|---|---|
 | LOC | 452 | 262 |
@@ -109,17 +107,16 @@ Non abbiamo corretto il gold, per mantenere il confronto con altri lavori sullo 
 
 ## 3.1 Sistemi confrontati
 
-**Tabella 2.** Sistemi valutati.
-
 | Sistema | Tipo | Accesso | Configurazioni | Frasi |
 |---|---|---|---|---|
 | Gemini 3.1 Flash Lite | LLM proprietario | API Google AI Studio, livello gratuito | zero-shot, few-shot | 500 |
 | gpt-oss-120b | LLM open-weight | API Groq, livello gratuito, `reasoning_effort` low | zero-shot, few-shot | 300 |
 | BERT ft WikiNEuRal (nostro) | BERT italiano fine-tuned (base `dbmdz/bert-base-italian-cased`) | addestrato da noi su `train_it`, inferenza locale | 3 seed (0, 1, 2) | 500 |
+| XLM-RoBERTa ft WikiNEuRal (nostro) | encoder multilingue fine-tuned (base `xlm-roberta-base`) | addestrato da noi su `train_it`, stesso protocollo | 2 seed (0, 1) | 500 |
 | nickprock/bert-italian-finetuned-ner | BERT italiano fine-tuned | Hugging Face, inferenza su CPU | – | 500 |
 | osiria/bert-italian-cased-ner | BERT italiano fine-tuned | Hugging Face, inferenza su CPU | – | 500 |
 
-<p class="didascalia"><b>Tabella 2.</b> I cinque sistemi del confronto principale e i due LLM con le rispettive configurazioni.</p>
+<p class="didascalia"><b>Tabella 2.</b> I sistemi valutati: due LLM in due configurazioni, due encoder addestrati da noi e due modelli pubblici di riferimento. XLM-RoBERTa serve al confronto tra encoder (Sezione 5.6).</p>
 
 Abbiamo scelto Gemini 3.1 Flash Lite perché, sul livello gratuito, gli altri modelli Flash disponibili erano limitati a 5 richieste al minuto e 20 al giorno, insufficienti per 500 frasi; questo modello ammette 15 richieste al minuto e 500 al giorno. Per Groq il limite stringente è di 200.000 token al giorno (30 richieste al minuto), da cui la scelta di valutarlo su 300 frasi. Tutte le chiamate usano temperatura 0.
 
@@ -197,8 +194,6 @@ Con sette sistemi si possono fare ventuno confronti a coppie; riportarne molti a
 
 ## 5.1 Risultati principali sulle 500 frasi
 
-**Tabella 3.** Risultati sulle 500 frasi del sottoinsieme (F1 con intervallo di confidenza al 95%).
-
 | Sistema | P | R | F1 (esatto) | F1 senza MISC | F1 parziale | F1 solo confini |
 |---|---|---|---|---|---|---|
 | BERT ft WikiNEuRal (media 3 seed) | 0,971 | 0,968 | **0,970**&nbsp;[0,959;&nbsp;0,979] | 0,981&nbsp;[0,974;&nbsp;0,988] | 0,978 | 0,980 |
@@ -221,8 +216,6 @@ I tre seed sulla taglia piena danno 0,9719, 0,9669 e 0,9698, cioè **0,9695 ± 0
 
 Sulle prime 300 frasi si possono confrontare tutti i sistemi, compreso Groq.
 
-**Tabella 4.** Risultati sulle prime 300 frasi.
-
 | Sistema | F1 (esatto) [IC 95%] | F1 parziale | F1 solo confini |
 |---|---|---|---|
 | BERT ft WikiNEuRal (media 3 seed) | 0,970 [0,956; 0,981] | 0,980 | 0,980 |
@@ -241,31 +234,27 @@ Tra i due LLM, Gemini supera Groq in zero-shot di 3,2 punti ([+1,3; +5,2]); in f
 
 ## 5.3 Effetto degli esempi
 
-Gli esempi migliorano i risultati di Gemini di 0,9 punti sulle 500 frasi (intervallo [+0,2; +1,7]) e di 0,5 sulle prime 300 (intervallo [−0,3; +1,3], non significativo). Per Groq il miglioramento è di 2,0 punti sulle 300 frasi ([+0,8; +3,4]). Sul solo MISC il few-shot aiuta Groq (F1 da 0,481 a 0,557 sulle prime 200 frasi) e non Gemini (da 0,596 a 0,586 sulle prime 300).
+Gli esempi migliorano i risultati di Gemini di 0,9 punti sulle 500 frasi (intervallo [+0,2; +1,7]) e di 0,5 sulle prime 300 (intervallo [−0,3; +1,3], non significativo). Per Groq il miglioramento è di 2,0 punti sulle 300 frasi ([+0,8; +3,4]). Sul solo MISC il few-shot aiuta Groq (F1 da 0,515 a 0,581 sulle 300 frasi) e poco Gemini: da 0,636 a 0,654 sulle 500 frasi, mentre sulle prime 300 scende da 0,596 a 0,586. Per Gemini l'effetto su MISC è quindi dentro la variabilità del campione.
 
 Il quadro è coerente con l'ipotesi che gli esempi servano soprattutto al modello più debole, ma i dati non permettono di dirlo con certezza, perché abbiamo usato un solo campione di esempi. Va notato che sul set di sviluppo (50 frasi) Gemini sembrava migliorare di 2,3 punti, mentre sul test il guadagno è molto più piccolo: 50 frasi sono troppo poche per scegliere tra prompt. Questo è un argomento a favore della necessità di uno studio sistematico di robustezza dei prompt (Sezione 5.7).
 
 ## 5.4 Risultati per tipo
-
-**Tabella 5.** F1 per tipo (match esatto).
 
 | Sistema | Frasi | PER | LOC | ORG | MISC |
 |---|---|---|---|---|---|
 | BERT ft WikiNEuRal (media 3 seed) | 500 | 0,984 | 0,980 | 0,972 | 0,882 |
 | BERT nickprock | 500 | 0,985 | 0,976 | 0,955 | 0,889 |
 | Gemini zero-shot | 500 | 0,981 | 0,927 | 0,893 | 0,636 |
+| Gemini few-shot | 500 | 0,981 | 0,938 | 0,893 | 0,654 |
 | BERT osiria | 500 | 0,971 | 0,875 | 0,753 | 0,714 |
-| Gemini zero-shot | 300 | 0,978 | 0,922 | 0,903 | 0,596 |
-| Gemini few-shot | 300 | 0,978 | 0,935 | 0,903 | 0,586 |
 | Groq zero-shot | 300 | 0,962 | 0,906 | 0,840 | 0,515 |
-| Groq zero-shot | 200 | 0,963 | 0,921 | 0,843 | 0,481 |
-| Groq few-shot | 200 | 0,973 | 0,922 | 0,875 | 0,557 |
+| Groq few-shot | 300 | 0,971 | 0,909 | 0,870 | 0,581 |
 
-<p class="didascalia"><b>Tabella 5.</b> F1 per tipo (match esatto). Le righe a 200 frasi servono al confronto tra zero-shot e few-shot di Groq su MISC, dove la quota disponibile era maggiore.</p>
+<p class="didascalia"><b>Tabella 5.</b> F1 per tipo (match esatto). Gemini e i modelli supervisionati sono valutati sulle 500 frasi, Groq sulle prime 300.</p>
 
 PER è quasi risolto da tutti i sistemi (F1 tra 0,96 e 0,99). Il divario tra fine-tuning e prompting si apre su LOC (0,980 contro 0,927), su ORG (0,972 contro 0,893) e soprattutto su MISC (0,882 contro 0,636). Il fine-tuning non «sa più cose» sul mondo: ha imparato le **convenzioni di annotazione** del dataset, che sono la parte che un prompt non può trasmettere in poche righe.
 
-La differenza sta in MISC: tra gli LLM la precision su MISC è circa 0,4–0,56 (0,559 per Gemini zero-shot sulle 500 frasi, con recall 0,738), cioè gli LLM assegnano MISC molto più spesso del gold. `osiria` ha su ORG recall 0,909 ma precision 0,642: anche un modello supervisionato, se addestrato su convenzioni diverse, sbaglia il tipo nello stesso modo.
+La differenza sta in MISC: tra gli LLM la precision su MISC è circa 0,44–0,60 (0,559 per Gemini zero-shot sulle 500 frasi, con recall 0,738), cioè gli LLM assegnano MISC molto più spesso del gold. `osiria` ha su ORG recall 0,909 ma precision 0,642: anche un modello supervisionato, se addestrato su convenzioni diverse, sbaglia il tipo nello stesso modo.
 
 La media per tipo nasconde una variabilità diversa: su PER, LOC e ORG i tre seed variano di 0,002–0,004, su MISC di 0,011. Su MISC il divario rispetto a Gemini (circa 25 punti) resta comunque di un ordine di grandezza superiore alla variabilità tra seed.
 
@@ -277,7 +266,7 @@ Le taglie sono 500, 1.000, 2.000, 5.000, 10.000, 20.000, 44.000 e 88.400 frasi. 
 
 <figure>
 <img src="figura_curva_apprendimento.png" alt="Curva di apprendimento">
-<figcaption><b>Figura 2.</b> F1 sul benchmark di 500 frasi in funzione del numero di frasi di training (scala logaritmica), media ± deviazione standard su tre seed. Le linee orizzontali sono i riferimenti: Gemini zero-shot, Gemini few-shot e nickprock.</figcaption>
+<figcaption><b>Figura 1.</b> F1 sul benchmark di 500 frasi in funzione del numero di frasi di training (scala logaritmica), media ± deviazione standard su tre seed. Le linee orizzontali sono i riferimenti: Gemini zero-shot, Gemini few-shot e nickprock.</figcaption>
 </figure>
 
 **Risultati.** La griglia completa comprende 23 run (le otto taglie × tre seed, meno il run a 88.400 del seed 0 già eseguito) e ha richiesto circa 2,5 ore di GPU, più della metà nelle due taglie finali. La Tabella 6 riporta media e deviazione standard tra seed.
@@ -309,7 +298,7 @@ Un limite della curva va dichiarato: gli iperparametri sono fissi per tutte le t
 
 ## 5.6 Confronto tra encoder (XLM-RoBERTa)
 
-Il confronto tra famiglie di modelli è confuso dal fatto che i due approcci usano modelli diversi. Per separare l'effetto del **paradigma** da quello del **singolo encoder**, ripetiamo il fine-tuning con **XLM-RoBERTa** (`xlm-roberta-base`), un modello multilingue con architettura RoBERTa e tokenizer SentencePiece. L'esperimento non cambia dati, iperparametri, seed né protocollo di valutazione: cambia solo il modello di partenza.
+Il confronto tra famiglie di modelli è confuso dal fatto che i due approcci usano modelli diversi. Per separare l'effetto del **paradigma** da quello del **singolo encoder**, ripetiamo il fine-tuning con **XLM-RoBERTa** (`xlm-roberta-base`) [Conneau et al., 2020], un modello multilingue con architettura RoBERTa e tokenizer SentencePiece. L'esperimento non cambia dati, iperparametri, seed né protocollo di valutazione: cambia solo il modello di partenza.
 
 L'ipotesi da testare è che il vantaggio del fine-tuning non dipenda da `dbmdz/bert-base-italian-cased`. Se XLM-RoBERTa ottiene un F1 simile, il risultato è robusto al modello; se ottiene molto meno, il confronto con il prompting va letto come il confronto tra una specifica pipeline e i LLM, non tra due paradigmi. Il tokenizer diverso (prefissi `▁`, subword più granulari, assenza di `token_type_ids`) richiede di verificare l'allineamento parola-subword prima di addestrare: il nostro `addestra_ft.py` gestisce già l'assenza di `token_type_ids` nel collatore.
 
@@ -326,7 +315,7 @@ L'ipotesi da testare è che il vantaggio del fine-tuning non dipenda da `dbmdz/b
 
 <figure>
 <img src="figura_encoder.png" alt="Confronto encoder">
-<figcaption><b>Figura 3.</b> F1 esatto sul benchmark di 500 frasi per i due encoder. I punti sono i singoli seed, le barre la media ± deviazione standard; la linea tratteggiata è <code>nickprock</code> (0,967). Asse verticale troncato a 0,93.</figcaption>
+<figcaption><b>Figura 2.</b> F1 esatto sul benchmark di 500 frasi per i due encoder. I punti sono i singoli seed, le barre la media ± deviazione standard; la linea tratteggiata è <code>nickprock</code> (0,967). Asse verticale troncato a 0,93.</figcaption>
 </figure>
 
 XLM-RoBERTa ottiene **0,9524 ± 0,0061**, cioè **1,7 punti sotto** il BERT italiano (differenza +1,7 a favore del BERT, intervallo [+0,6; +3,0]) e **1,5 punti sotto** `nickprock` [−2,8; −0,2]. Resta però sopra tutti i sistemi a prompting: **+4,9** su Gemini zero-shot [+2,9; +7,0], **+4,0** su few-shot [+2,0; +5,9] e **+7,6** su `osiria` [+5,5; +10,0].
@@ -361,28 +350,24 @@ Se la varianza tra prompt è dello stesso ordine del divario tra prompting e fin
 
 ## 5.8 Costi
 
-**Tabella 9.** Costi indicativi.
-
-| Sistema | Token di prompt | Token di risposta | Costo per 500 frasi |
+| Sistema | Token di prompt | Token di risposta | Tempo per una run |
 |---|---|---|---|
 | BERT ft (training) | – | – | ~25 min su RTX 4060 |
-| BERT ft (inferenza) | – | – | ~40 s su CPU, nessuna quota |
-| Gemini zero-shot | 226 | 25 | ~40 s |
-| Gemini few-shot | 571 | 25 | ~40 s |
-| Groq zero-shot | 300 | 78 | ~4 min |
-| Groq few-shot | 639 | 77 | ~7 min, pausa di 7 s |
+| BERT ft (inferenza) | – | – | ~40 s su CPU per 500 frasi, nessuna quota |
+| Gemini zero-shot | 226 | 25 | ~40 min per 500 frasi (15 richieste al minuto) |
+| Gemini few-shot | 571 | 25 | ~40 min per 500 frasi (15 richieste al minuto) |
+| Groq zero-shot | 300 | 78 | ~25 min per 300 frasi |
+| Groq few-shot | 639 | 77 | ~40 min per 300 frasi (pausa di 7 s), ma ~215.000 token: più della quota giornaliera |
 
 <p class="didascalia"><b>Tabella 9.</b> Costi indicativi. Il fine-tuning ha un costo iniziale ma l'inferenza è locale, gratuita e riproducibile; il prompting ha costo zero di addestramento ma dipende da quote e da un servizio esterno.</p>
 
-Per Gemini il few-shot più che raddoppia i token del prompt per un guadagno inferiore a un punto. Per Groq i token di risposta sono più del triplo, probabilmente perché includono il ragionamento del modello (non l'abbiamo verificato). I modelli BERT elaborano le 500 frasi in circa 40 secondi su CPU, senza quote né costi. Il confronto economico va però letto con attenzione: il costo del fine-tuning include le ore di annotazione, che nel nostro caso sono gratuite perché il dataset esiste già; in un dominio nuovo sarebbero la voce principale.
+Per Gemini il few-shot più che raddoppia i token del prompt per un guadagno inferiore a un punto. Per Groq i token di risposta sono più del triplo, probabilmente perché includono il ragionamento del modello (non l'abbiamo verificato). I modelli BERT elaborano le 500 frasi in circa 40 secondi su CPU, senza quote né costi; con il livello gratuito una run di Gemini richiede invece circa 40 minuti per il limite di richieste al minuto, e una run few-shot di Groq supera da sola la quota giornaliera di token. Il confronto economico va però letto con attenzione: il costo del fine-tuning include le ore di annotazione, che nel nostro caso sono gratuite perché il dataset esiste già; in un dominio nuovo sarebbero la voce principale.
 
 # 6. Analisi degli errori
 
 ## 6.1 Categorie di errore
 
 Ogni entità predetta (dopo l'allineamento) viene confrontata con il gold e classificata come: corretta; in più (nessuna entità del gold si sovrappone); tipo sbagliato (stessi confini, tipo diverso); confini sbagliati (stesso tipo, confini diversi ma sovrapposti); confini e tipo sbagliati. Le entità del gold senza alcuna predizione sovrapposta sono contate come mancanti. Abbiamo applicato l'analisi a Gemini (zero-shot e few-shot, 500 frasi), a Groq zero-shot (300 frasi) e ai tre modelli supervisionati (500 frasi).
-
-**Tabella 10.** Predizioni per categoria.
 
 | Categoria | BERT ft (500) | nickprock (500) | Gemini zero (500) | Gemini few (500) | Groq zero (300) | osiria (500) |
 |---|---|---|---|---|---|---|
@@ -397,7 +382,7 @@ Ogni entità predetta (dopo l'allineamento) viene confrontata con il gold e clas
 
 <figure>
 <img src="figura_errori.png" alt="Categorie di errore per sistema">
-<figcaption><b>Figura 1.</b> Composizione percentuale delle voci classificate per sistema. La parte verde è la quota di entità corrette; le altre componenti sono le categorie di errore. I sistemi a prompting producono molte più entità «in più» e molti più errori di tipo; il nostro modello e <code>nickprock</code> hanno un profilo quasi identico, mentre <code>osiria</code> si avvicina ai sistemi a prompting per numero di entità in più.</figcaption>
+<figcaption><b>Figura 3.</b> Composizione percentuale delle voci classificate per sistema. La parte verde è la quota di entità corrette; le altre componenti sono le categorie di errore. I sistemi a prompting producono molte più entità «in più» e molti più errori di tipo; il nostro modello e <code>nickprock</code> hanno un profilo quasi identico, mentre <code>osiria</code> si avvicina ai sistemi a prompting per numero di entità in più.</figcaption>
 </figure>
 
 Il profilo del nostro modello è quasi sovrapposto a quello di `nickprock`: stesse quantità, stesse categorie. È un indizio forte del fatto che i due modelli hanno appreso le stesse convenzioni del gold. Gli errori residui sono pochi e concentrati in casi ambigui: «Regan» e «RAM» annotati come MISC ma predetti come PER o ORG, «Sky» come ORG invece di MISC, e alcuni confini discutibili («Port-Cros ?» con il punto interrogativo incluso, «Maine e Loira» invece di «Maine»).
@@ -434,8 +419,6 @@ Il nostro modello sbaglia poco, e parte degli errori sono artefatti della classi
 
 Per capire quanta parte dei disaccordi dipende dal gold, abbiamo contato, sulle 500 frasi, quante entità del gold sono trovate (match esatto) da ciascuno dei cinque sistemi disponibili sulle 500 frasi (il nostro BERT, Gemini zero-shot e few-shot, `nickprock`, `osiria`).
 
-**Tabella 11.** Entità del gold per numero di sistemi che le trovano (su 1.014).
-
 | Trovate da | Entità | % |
 |---|---|---|
 | tutti e 5 i sistemi | 854 | 84,2% |
@@ -469,11 +452,11 @@ Questo ridimensiona l'ipotesi che il rumore del gold sia la spiegazione principa
 
 Il divario di 6–7 punti non nasce da una superiore «conoscenza del mondo»: sui tipi ben definiti il prompting è già a 0,98 di F1, e il modello supervisionato non recupera quasi nessuna delle entità che nessun sistema trova. Il vantaggio nasce da tre meccanismi diversi, che l'analisi permette di separare.
 
-Il primo è l'apprendimento delle **convenzioni di annotazione**. Il gold non segue una definizione astratta di entità: segue le scelte di chi ha annotato WikiNEuRal. Che cosa sia MISC, se un titolo includa l'articolo, se un prefisso come «isola di» faccia parte del luogo, sono decisioni che il dataset codifica implicitamente e che un prompt non può trasmettere in poche righe. La prova è che il divario si concentra su MISC (0,891 contro 0,636) e si dimezza quando MISC viene rimosso.
+Il primo è l'apprendimento delle **convenzioni di annotazione**. Il gold non segue una definizione astratta di entità: segue le scelte di chi ha annotato WikiNEuRal. Che cosa sia MISC, se un titolo includa l'articolo, se un prefisso come «isola di» faccia parte del luogo, sono decisioni che il dataset codifica implicitamente e che un prompt non può trasmettere in poche righe. La prova è che il divario si concentra su MISC (0,882 contro 0,636) e si dimezza quando MISC viene rimosso.
 
 Il secondo è la **coerenza strutturale dell'output**. Un modello di token classification produce per costruzione una sequenza BIO valida: ogni token ha una sola etichetta, le entità non si sovrappongono, i confini sono compatibili con lo schema. Un LLM produce testo libero, e il parsing deve risolvere entità sovrapposte, testi non trovati, formati diversi. Gli errori «in più» dei sistemi a prompting (55 per Gemini zero-shot contro 7 del BERT) sono in larga parte un effetto di questo disallineamento: il modello elenca entità plausibili che il gold non contiene, oppure le elenca in un ordine che rende ambiguo l'allineamento.
 
-Il terzo è la **calibrazione del tipo**. Su PER, LOC e ORG il prompting ha già imparato la distinzione dal pre-training; il fine-tuning la raffina (ORG da 0,893 a 0,974) perché vede esempi del dominio e della convenzione locale. Su MISC, dove la categoria è definita per esclusione, il fine-tuning ha un vantaggio strutturale: può imparare dagli esempi che cosa il dataset considera «altro», mentre il prompt deve descriverlo a parole.
+Il terzo è la **calibrazione del tipo**. Su PER, LOC e ORG il prompting ha già imparato la distinzione dal pre-training; il fine-tuning la raffina (ORG da 0,893 a 0,972) perché vede esempi del dominio e della convenzione locale. Su MISC, dove la categoria è definita per esclusione, il fine-tuning ha un vantaggio strutturale: può imparare dagli esempi che cosa il dataset considera «altro», mentre il prompt deve descriverlo a parole.
 
 Questi meccanismi spiegano anche **quando il prompting conviene**. Se non ci sono dati annotati, se il dominio è nuovo, se le entità cambiano continuamente (prodotti, eventi, nomi propri emergenti), il fine-tuning richiede un ciclo di annotazione che il prompting elimina. Se il compito richiede un formato rigido, invece, il prompting richiede un lavoro di parsing e validazione che erode buona parte del vantaggio. E se il modello a prompting è molto più grande di quello usato qui, parte del divario potrebbe chiudersi: questo esperimento non separa completamente l'effetto del paradigma da quello della dimensione del modello, e va letto come un confronto tra pipeline praticabili, non tra architetture.
 
@@ -577,6 +560,8 @@ Non aggiungere altro testo.
 
 <p class="voce">Brown, T., Mann, B., Ryder, N., Subbiah, M., Kaplan, J., Dhariwal, P., et al. (2020). Language Models are Few-Shot Learners. <i>Advances in Neural Information Processing Systems</i> 33 (NeurIPS 2020).</p>
 
+<p class="voce">Conneau, A., Khandelwal, K., Goyal, N., Chaudhary, V., Wenzek, G., Guzmán, F., Grave, E., Ott, M., Zettlemoyer, L., Stoyanov, V. (2020). Unsupervised Cross-lingual Representation Learning at Scale. <i>ACL 2020</i>.</p>
+
 <p class="voce">Devlin, J., Chang, M.-W., Lee, K., Toutanova, K. (2019). BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding. <i>NAACL-HLT 2019</i>.</p>
 
 <p class="voce">Efron, B., Tibshirani, R. J. (1993). <i>An Introduction to the Bootstrap</i>. Chapman & Hall.</p>
@@ -598,5 +583,7 @@ Non aggiungere altro testo.
 <p class="voce">Tedeschi, S., Maiorca, V., Campolungo, N., Cecconi, F., Navigli, R. (2021). WikiNEuRal: Combined Neural and Knowledge-based Silver Data Creation for Multilingual NER. <i>Findings of EMNLP 2021</i>.</p>
 
 <p class="voce">Tjong Kim Sang, E. F., De Meulder, F. (2003). Introduction to the CoNLL-2003 Shared Task: Language-Independent Named Entity Recognition. <i>CoNLL 2003</i>.</p>
+
+<p class="voce">Wolf, T., Debut, L., Sanh, V., Chaumond, J., Delangue, C., Moi, A., et al. (2020). Transformers: State-of-the-Art Natural Language Processing. <i>EMNLP 2020: System Demonstrations</i>.</p>
 
 <p class="voce">Wolf, T., Debut, L., Sanh, V., Chaumond, J., Delangue, C., Moi, A., et al. (2020). Transformers: State-of-the-Art Natural Language Processing. <i>EMNLP 2020: System Demonstrations</i>.</p>

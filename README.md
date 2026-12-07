@@ -99,10 +99,12 @@ PYTHONPATH=src python src/analisi_errori.py outputs/test_ft_n88400_s0.jsonl --es
 
 # entità del gold trovate da tutti, da alcuni o da nessuno dei sei sistemi
 PYTHONPATH=src python src/errori_condivisi.py
+PYTHONPATH=src python src/errori_condivisi.py --senza_xlmr   # Tabella 11, cinque sistemi
 
 # tabelle riassuntive della griglia e dei seed
 PYTHONPATH=src python src/riassumi_griglia.py
 PYTHONPATH=src python src/riassumi_seed.py outputs/test_ft_n88400_s{0,1,2}.jsonl
+PYTHONPATH=src python src/riassumi_seed.py --out risultati/seed_xlmr.csv outputs/test_ft_xlmr_s{0,1}.jsonl
 
 # figure della relazione
 PYTHONPATH=src python src/figura_curva.py
