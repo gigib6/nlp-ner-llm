@@ -585,5 +585,3 @@ Non aggiungere altro testo.
 <p class="voce">Tjong Kim Sang, E. F., De Meulder, F. (2003). Introduction to the CoNLL-2003 Shared Task: Language-Independent Named Entity Recognition. <i>CoNLL 2003</i>.</p>
 
 <p class="voce">Wolf, T., Debut, L., Sanh, V., Chaumond, J., Delangue, C., Moi, A., et al. (2020). Transformers: State-of-the-Art Natural Language Processing. <i>EMNLP 2020: System Demonstrations</i>.</p>
-
-<p class="voce">Wolf, T., Debut, L., Sanh, V., Chaumond, J., Delangue, C., Moi, A., et al. (2020). Transformers: State-of-the-Art Natural Language Processing. <i>EMNLP 2020: System Demonstrations</i>.</p>
