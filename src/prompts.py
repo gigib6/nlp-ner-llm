@@ -29,38 +29,3 @@ if os.path.exists(_PERCORSO):
         for e in _esempi
     )
     PROMPTS["few_shot"] = ZERO_SHOT + "\n\nEsempi:\n\n" + _blocco
-
-
-# --- Varianti per la Sezione 5.7 (robustezza dei prompt) ---
-# zero_shot e few_shot restano identici; le varianti si aggiungono come chiavi nuove.
-# "Ordine esempi 1" del piano coincide con few_shot (gli esempi sono già in ordine
-# PER, LOC, ORG, MISC): si ottiene rilanciando --prompt few_shot su un nuovo file.
-import random
-
-
-def _blocco_da(esempi):
-    return "\n\n".join(
-        "Frase: {}\nRisposta: {}".format(
-            e["frase"],
-            json.dumps(e["entita"], ensure_ascii=False, separators=(",", ":")),
-        )
-        for e in esempi
-    )
-
-
-_cartella = os.path.dirname(os.path.abspath(__file__))
-with open(os.path.join(_cartella, "prompt_variants.json")) as _f:
-    for _p in json.load(_f)["parafrasi"]:
-        PROMPTS[_p["id"]] = _p["testo"]
-
-# Formato "pretty": sostituisce la riga sul JSON compatto, invece di aggiungerne una contraddittoria
-_COMPATTO = "Scrivi l'array compatto, su una sola riga."
-_PRETTY = "Scrivi l'array JSON con indentazione (più righe)."
-PROMPTS["zs_pretty"] = ZERO_SHOT.replace(_COMPATTO, _PRETTY)
-
-if "few_shot" in PROMPTS:
-    PROMPTS["fs_pretty"] = PROMPTS["few_shot"].replace(_COMPATTO, _PRETTY)
-    # Stessi 8 esempi in ordine mescolato (seed 999)
-    _mescolati = list(_esempi)
-    random.Random(999).shuffle(_mescolati)
-    PROMPTS["fs_ordine2"] = ZERO_SHOT + "\n\nEsempi:\n\n" + _blocco_da(_mescolati)

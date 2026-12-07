@@ -1,5 +1,0 @@
-{"id": 10476, "modello": "gemini-3.1-flash-lite", "prompt": "zs_parafrasi1", "risposta_grezza": "[{\"text\": \"Bora Bora\", \"type\": \"LOC\"}]", "token_prompt": 204, "token_risposta": 16}
-{"id": 1824, "modello": "gemini-3.1-flash-lite", "prompt": "zs_parafrasi1", "risposta_grezza": "[{\"text\": \"John Fitzgerald Kennedy\", \"type\": \"PER\"}]", "token_prompt": 233, "token_risposta": 16}
-{"id": 409, "modello": "gemini-3.1-flash-lite", "prompt": "zs_parafrasi1", "risposta_grezza": "[{\"text\": \"Peter Pan\", \"type\": \"PER\"}]", "token_prompt": 185, "token_risposta": 15}
-{"id": 4506, "modello": "gemini-3.1-flash-lite", "prompt": "zs_parafrasi1", "risposta_grezza": "[{\"text\": \"Gran Premio di Spagna\", \"type\": \"MISC\"}]", "token_prompt": 185, "token_risposta": 18}
-{"id": 4012, "modello": "gemini-3.1-flash-lite", "prompt": "zs_parafrasi1", "risposta_grezza": "[{\"text\": \"Benetton\", \"type\": \"ORG\"}, {\"text\": \"Thierry Boutsen\", \"type\": \"PER\"}]", "token_prompt": 195, "token_risposta": 31}
