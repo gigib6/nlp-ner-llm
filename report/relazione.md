@@ -330,23 +330,34 @@ Un dettaglio tecnico che vale la pena dichiarare: XLM-RoBERTa non entra negli 8 
 
 ## 5.7 Robustezza dei prompt
 
-Tutti i risultati di prompting si riferiscono a un solo prompt e a un solo campione di esempi. Per misurare quanto pesa la formulazione, valutiamo alcune varianti sullo stesso sottoinsieme di 300 frasi: tre parafrasi del prompt zero-shot, due ordini diversi degli esempi few-shot, e due formati di output (array JSON compatto e JSON con indentazione). La metrica di interesse non è solo l'F1 medio, ma la **varianza tra varianti**, da confrontare con la varianza tra seed del fine-tuning (≈0,002 di F1).
+Tutti i risultati di prompting delle sezioni precedenti si riferiscono a un solo prompt per configurazione, scritto da noi e congelato prima del test, e a un solo campione di esempi. Una parte del divario dal fine-tuning potrebbe quindi dipendere da una formulazione sfortunata. Per misurarlo valutiamo alcune varianti sulle prime 300 frasi del benchmark, con gli stessi modelli, la stessa temperatura (0), gli stessi otto esempi e la stessa procedura di allineamento e valutazione:
 
-Se la varianza tra prompt è dello stesso ordine del divario tra prompting e fine-tuning (≈0,06), allora il confronto principale va ridimensionato: una parte del divario potrebbe essere dovuta a una formulazione sfortunata. Se è molto più piccola (≲0,01), il divario è solido. Questo esperimento risponde anche a un limite dichiarato nella versione precedente del lavoro: i prompt sono stati scritti da una sola persona e non c'era uno studio sistematico della loro sensibilità.
+- tre **parafrasi** del prompt zero-shot: definizioni più estese e ordine dei tipi diverso (parafrasi 1), stile istruzionale con esempi dentro la definizione dei tipi (parafrasi 2), prompt minimo (parafrasi 3);
+- il **formato di output**: JSON indentato su più righe al posto dell'array compatto, in zero-shot e in few-shot;
+- l'**ordine degli esempi**: gli stessi otto esempi mescolati (seed 999) al posto dell'ordine originale, che li presenta due per tipo nell'ordine PER, LOC, ORG, MISC;
+- una **ripetizione** identica del prompt few-shot originale, per stimare quanto cambia il risultato tra due esecuzioni dello stesso prompt a temperatura 0.
 
-**Risultati varianti (in aggiornamento).** Il piano è in `src/prompt_variants.json`: 24 run totali (3 parafrasi × 2 modelli × 2 configurazioni + 2 ordini × 2 modelli + 2 formati × 2 modelli), valutati sulle prime 300 frasi. La quota Gemini (500/giorno) richiede 4 giorni per le sole 3 parafrasi zero-shot; Groq è più veloce.
+I testi sono in `src/prompt_variants.json` e `src/prompts.py`; il riepilogo si ricalcola con `src/riassumi_varianti.py`.
+
+Per ogni configurazione misuriamo la **dispersione tra formulazioni**, cioè la differenza tra l'F1 più alto e il più basso, e la confrontiamo con due riferimenti calcolati sulle stesse 300 frasi: la deviazione standard tra i tre seed del BERT fine-tuned (0,974, 0,964 e 0,972, quindi circa 0,005) e il divario tra il BERT (media 0,970) e il miglior prompt (Gemini few-shot, 0,903), cioè 0,067. Se la dispersione resta sotto 0,01 la formulazione non spiega il divario; tra 0,01 e 0,03 una parte del divario dipende dal prompt e va dichiarata; oltre 0,05 il confronto principale va ridimensionato. Ogni variante è inoltre confrontata con il prompt base della stessa configurazione con il bootstrap accoppiato della Sezione 4.2.
 
 | Variante | Gemini zero-shot | Gemini few-shot | Groq zero-shot | Groq few-shot |
 |---|---|---|---|---|
 | Base (originale) | 0,898 | 0,903 | 0,866 | 0,886 |
-| Parafrasi 1 | [F1] | – | [F1] | – |
-| Parafrasi 2 | [F1] | – | – | – |
-| Parafrasi 3 | [F1] | – | – | – |
-| Ordine esempi 1 | – | [F1] | – | [F1] |
-| Ordine esempi 2 | – | [F1] | – | – |
-| Formato pretty | [F1] | [F1] | [F1] | [F1] |
+| Parafrasi 1 | – | – | 0,872 | – |
+| Parafrasi 2 | – | – | – | – |
+| Parafrasi 3 | – | – | – | – |
+| Ordine esempi 1 (ripetizione del base) | – | – | – | – |
+| Ordine esempi 2 | – | – | – | – |
+| Formato pretty | – | – | – | – |
 
-<p class="didascalia"><b>Tabella 8.</b> F1 esatto per variante di prompt (300 frasi). La varianza tra varianti sarà confrontata con ds=0,002 del fine-tuning.</p>
+<p class="didascalia"><b>Tabella 8.</b> F1 esatto per variante di prompt sulle prime 300 frasi. La riga «Base» riporta i valori della Tabella 4. «–»: variante non prevista o non eseguita per i limiti di quota. La ripetizione del base usa lo stesso prompt few-shot e misura la variabilità tra due esecuzioni.</p>
+
+**[DA COMPLETARE con l'uscita di `src/riassumi_varianti.py`: dispersione per colonna, differenze dal base con IC, esito della ripetizione, conclusione secondo le soglie.]** Bozza per Groq: la parafrasi 1 ottiene 0,872 contro 0,866 del prompt base, +0,6 punti con intervallo [−0,5; +1,6], quindi nessuna differenza dimostrabile.
+
+Le formulazioni non cambiano solo il modello, ma anche ciò che l'allineatore riesce a recuperare. La parafrasi 1 non chiede di riportare il testo «esatto come compare nella frase»: con Groq le entità scartate perché assenti dalla frase passano da 2 a 11 su circa 650 predette. **[DA COMPLETARE: lo stesso confronto per Gemini.]** Una parte delle differenze tra varianti è quindi un effetto della conversione dell'output in tag, non della capacità del modello di riconoscere le entità.
+
+L'esperimento ha limiti precisi. Le varianti sono state scritte da noi, come il prompt originale, e non coprono lo spazio delle formulazioni possibili; cambia l'ordine degli esempi ma non la loro scelta, quindi resta un solo campione di esempi. Le 300 frasi danno intervalli di confidenza larghi, entro cui differenze inferiori al punto non sono distinguibili; ogni variante è eseguita una sola volta, salvo la ripetizione del base, e non tutte le combinazioni sono state eseguite per i limiti di quota. Infine, le varianti sono state eseguite a dicembre e le run base a inizio ottobre: un aggiornamento del modello dal lato del fornitore si confonderebbe con l'effetto della formulazione, ed è un'altra ragione per cui la ripetizione del base è inclusa.
 
 ## 5.8 Costi
 

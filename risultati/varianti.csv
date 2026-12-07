@@ -1,0 +1,6 @@
+variante,provider,configurazione,f1_esatto,precision,recall,f1_senza_misc,diff_da_base,ic95_basso,ic95_alto,assenti,sovrapposte,entita_predette,token_prompt,token_risposta,file
+base,gemini,zero-shot,0.8982,0.8854,0.9115,0.9434,+0.0000,+0.0000,+0.0000,3,0,631,227,25,outputs/test_zero_shot_gemini-3.1-flash-lite.jsonl
+base,gemini,few-shot,0.9031,0.8901,0.9164,0.9491,+0.0000,+0.0000,+0.0000,2,0,630,571,25,outputs/test_few_shot_gemini-3.1-flash-lite.jsonl
+base,groq,zero-shot,0.8661,0.8477,0.8852,0.9219,+0.0000,+0.0000,+0.0000,2,8,647,300,78,outputs/test_zero_shot_groq-gpt-oss-120b.jsonl
+zs_parafrasi1,groq,zero-shot,0.8717,0.8585,0.8852,0.9291,+0.0056,-0.0051,+0.0159,11,9,649,287,83,outputs/test_zs_parafrasi1_groq.jsonl
+base,groq,few-shot,0.8862,0.8790,0.8934,0.9302,+0.0000,+0.0000,+0.0000,2,6,628,638,76,outputs/test_few_shot_groq-gpt-oss-120b.jsonl

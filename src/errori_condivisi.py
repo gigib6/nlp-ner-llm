@@ -9,7 +9,7 @@ from bio import ETICHETTE, entita_da_tag
 N = 500
 DATI = "data/test_subset.jsonl"
 SISTEMI = {
-    "bert_ft": "outputs/test_fine_tuned_wikineural_s0.jsonl",
+    "bert_ft": "outputs/test_ft_n88400_s0.jsonl",
     "gemini_zero": "outputs/test_zero_shot_gemini-3.1-flash-lite.jsonl",
     "gemini_few": "outputs/test_few_shot_gemini-3.1-flash-lite.jsonl",
     "nickprock": "outputs/test_fine_tuned_nickprock.jsonl",

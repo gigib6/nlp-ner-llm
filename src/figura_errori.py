@@ -19,7 +19,7 @@ from allinea import risposta_a_tag
 from bio import ETICHETTE, entita_da_tag
 
 SISTEMI = [
-    ("BERT ft", "outputs/test_fine_tuned_wikineural_s0.jsonl"),
+    ("BERT ft", "outputs/test_ft_n88400_s0.jsonl"),
     ("nickprock", "outputs/test_fine_tuned_nickprock.jsonl"),
     ("Gemini few", "outputs/test_few_shot_gemini-3.1-flash-lite.jsonl"),
     ("Gemini zero", "outputs/test_zero_shot_gemini-3.1-flash-lite.jsonl"),
