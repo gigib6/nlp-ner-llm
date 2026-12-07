@@ -104,7 +104,7 @@ Stessi prompt, temperatura 0, stessa funzione di valutazione per tutti.
 
 | Sistema | F1 esatto | IC 95% |
 |---|---|---|
-| **BERT ft WikiNEuRal (3 seed)** | **0,970** ± 0,003 | [0,959; 0,979] |
+| **BERT ft WikiNEuRal (3 seed)** | **0,970** ± 0,0025 | [0,959; 0,979] |
 | `nickprock` | 0,967 | [0,956; 0,978] |
 | Gemini few-shot | 0,912 | [0,893; 0,931] |
 | Gemini zero-shot | 0,903 | [0,883; 0,923] |
@@ -224,7 +224,7 @@ MISC è definita per esclusione: il prompt non può trasmettere in poche righe c
 
 | Encoder | F1 esatto | vs BERT italiano |
 |---|---|---|
-| BERT italiano (3 seed) | **0,970** ± 0,003 | — |
+| BERT italiano (3 seed) | **0,970** ± 0,0025 | — |
 | XLM-RoBERTa (2 seed) | **0,952** ± 0,006 | **−1,7** [−3,0; −0,6] |
 
 - XLM-R resta **sopra tutti i prompt**: +4,9 su Gemini zero, +4,0 su few-shot
@@ -342,12 +342,3 @@ Tre ipotesi, non separabili con i dati disponibili:
 <p><b>3 · Il livello dipende dall'encoder.</b> XLM-RoBERTa resta sopra i prompt ma 1,7 punti sotto il BERT italiano: il paradigma regge, il margine no.</p>
 <p><b>4 · La scelta è pratica.</b> Prompting senza dati e su domini nuovi; fine-tuning con convenzioni stabili, formato rigido e inferenza locale.</p>
 </div>
-
----
-
-<!-- layout: chiusura -->
-<div class="etichetta">Grazie per l'attenzione</div>
-
-<div class="frase">«Non è che il fine-tuning sappia più cose: impara le convenzioni di annotazione che un prompt non può trasmettere in poche righe.»</div>
-
-<div class="domande">Domande?</div>

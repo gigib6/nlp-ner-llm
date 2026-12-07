@@ -306,7 +306,7 @@ L'ipotesi da testare è che il vantaggio del fine-tuning non dipenda da `dbmdz/b
 
 | Sistema | P | R | F1 esatto | F1 senza MISC | F1 parziale | F1 solo confini |
 |---|---|---|---|---|---|---|
-| BERT ft (media 3 seed) | 0,971 | 0,968 | **0,970&nbsp;±&nbsp;0,003** | 0,981 | 0,978 | 0,980 |
+| BERT ft (media 3 seed) | 0,971 | 0,968 | **0,970&nbsp;±&nbsp;0,0025** | 0,981 | 0,978 | 0,980 |
 | XLM-RoBERTa (seed 0) | 0,955 | 0,959 | 0,957 | 0,967 | 0,970 | 0,974 |
 | XLM-RoBERTa (seed 1) | 0,942 | 0,955 | 0,948 | 0,961 | 0,966 | 0,966 |
 | XLM-RoBERTa (media ± ds) | 0,948&nbsp;±&nbsp;0,009 | 0,957&nbsp;±&nbsp;0,003 | **0,952&nbsp;±&nbsp;0,006** | 0,964&nbsp;±&nbsp;0,005 | 0,968&nbsp;±&nbsp;0,003 | 0,970&nbsp;±&nbsp;0,006 |

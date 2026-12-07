@@ -23,7 +23,7 @@
 
 | Sistema | F1 esatto | vs Prompting | vs nickprock |
 |---|---|---|---|
-| **BERT ft (nostro, 3 seed)** | **0,970 ± 0,003** | **+5,7 / +6,6** ★ | +0,2 (parità) |
+| **BERT ft (nostro, 3 seed)** | **0,970 ± 0,0025** | **+5,7 / +6,6** ★ | +0,2 (parità) |
 | nickprock | 0,967 | +5,5 / +6,4 | — |
 | Gemini few-shot | 0,912 | — | — |
 | Gemini zero-shot | 0,903 | — | — |

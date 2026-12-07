@@ -63,7 +63,6 @@ La valutazione dei modelli già addestrati funziona su CPU; il fine-tuning su CP
 | `risultati/stato/` | stato di ogni run di fine-tuning (epoca migliore, F1 di validazione, tempi) |
 | `report/` | relazione Markdown/PDF, figure e foglio di stile |
 | `slide/` | slide 16:9 (PDF), sorgente Markdown, stile e note per l'esposizione |
-| `relazione/` | versione `.docx` di riferimento |
 | `logs_ft/`, `modelli/` | log e checkpoint di addestramento (esclusi da git) |
 | `note.md` | diario delle decisioni e dei risultati |
 | `handoff_simone.md` | istruzioni operative per la Sezione 5.7 |
@@ -209,7 +208,7 @@ Il testo da dire, i tempi e le domande probabili sono in `slide/note_orali.md`.
 - `esegui.py`, `esegui_hf.py`: run degli LLM via API e dei modelli Hugging Face in locale.
 - `riassumi_griglia.py`, `riassumi_seed.py`, `figura_*.py`: tabelle e figure della relazione.
 - `controlla_bio.py`, `controlla_b_consecutivi.py`, `conta_entita.py`: controlli sul gold; `controlla_contaminazione.py`: sovrapposizioni tra test, training e validazione.
-- `compila_relazione.py`, `docx_a_md.py`: compilazione del PDF e import della versione `.docx`.
+- `compila_relazione.py`, `compila_slide.py`: compilazione della relazione e delle slide in PDF.
 
 ## Note sulla riproducibilità
 

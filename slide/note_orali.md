@@ -1,6 +1,6 @@
 # Note per l'esposizione
 
-Durata prevista: **15–17 minuti**, 22 slide. Ogni voce indica cosa dire, non cosa leggere: i numeri sono già sulla slide.
+Durata prevista: **15–17 minuti**, 21 slide. Ogni voce indica cosa dire, non cosa leggere: i numeri sono già sulla slide.
 
 | # | Slide | Tempo | Cosa dire |
 |---|---|---|---|
@@ -24,8 +24,7 @@ Durata prevista: **15–17 minuti**, 22 slide. Ogni voce indica cosa dire, non c
 | 18 | Meccanismi | 50 s | Tre meccanismi: convenzioni, coerenza strutturale, calibrazione. Chiudere con quando conviene il prompting. |
 | 19 | Costi | 30 s | BERT: 25 min di training, 40 s di inferenza su CPU. Prompting: zero training ma quote e latenza. Il costo vero è l'annotazione. |
 | 20 | Limiti | 40 s | Non leggere tutti: citare confronto non controllato, un solo campione few-shot, gold silver, un solo encoder aggiuntivo. |
-| 21 | Conclusioni | 60 s | Quattro punti, uno per frase. Chiudere sul messaggio: il fine-tuning impara convenzioni, non conoscenza. |
-| 22 | Chiusura | 10 s | Ringraziare e aprire le domande. |
+| 21 | Conclusioni | 60 s | Quattro punti, uno per frase. Chiudere sul messaggio: il fine-tuning impara convenzioni, non conoscenza; poi ringraziare e aprire le domande. |
 
 ## Domande probabili
 
