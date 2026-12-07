@@ -177,6 +177,7 @@ bash src/secondo_encoder.sh       # XLM-RoBERTa, 2 seed (~50 min per run)
 python src/crea_sottoinsieme.py   # data/test_subset.jsonl e src/indici_sottoinsieme.json
 python src/crea_dev.py            # data/dev_subset.jsonl
 python src/crea_esempi.py         # src/esempi_few_shot.json
+python src/controlla_contaminazione.py   # nessuna frase del test in train_it o val_it (Sezione 2.3)
 ```
 
 I tre script richiedono la connessione a Hugging Face e non sono necessari per riprodurre i risultati, perché i file generati sono già nel repository.
@@ -207,7 +208,7 @@ Il testo da dire, i tempi e le domande probabili sono in `slide/note_orali.md`.
 - `addestra_ft.py`, `griglia_ft.sh`, `secondo_encoder.sh`: fine-tuning, curva di apprendimento, XLM-RoBERTa.
 - `esegui.py`, `esegui_hf.py`: run degli LLM via API e dei modelli Hugging Face in locale.
 - `riassumi_griglia.py`, `riassumi_seed.py`, `figura_*.py`: tabelle e figure della relazione.
-- `controlla_bio.py`, `controlla_b_consecutivi.py`, `conta_entita.py`: controlli sul gold.
+- `controlla_bio.py`, `controlla_b_consecutivi.py`, `conta_entita.py`: controlli sul gold; `controlla_contaminazione.py`: sovrapposizioni tra test, training e validazione.
 - `compila_relazione.py`, `docx_a_md.py`: compilazione del PDF e import della versione `.docx`.
 
 ## Note sulla riproducibilità

@@ -88,7 +88,7 @@ Prima di addestrare qualsiasi modello abbiamo verificato che il benchmark non fo
 - **0** frasi sono condivise tra `train_it` e `val_it`;
 - **0** duplicati interni a `train_it`.
 
-La verifica è fatta sull'uguaglianza esatta della sequenza di token. Non può escludere la sovrapposizione "concettuale" tra il pre-training di un encoder (che ha visto Wikipedia italiana) e WikiNEuRal, che è costruito da Wikipedia: è un limite non eliminabile con i dati disponibili e viene discusso nella Sezione 7.
+La verifica è fatta sull'uguaglianza esatta della sequenza di token (`src/controlla_contaminazione.py`). Un controllo più largo, che ignora maiuscole e punteggiatura, trova una sola frase del test (id 722, «Da qui proseguirono fin sotto le mura di Calcedonia .») presente nel training con «Calcedonia» tra virgolette e la stessa annotazione: riguarda un'entità su 1.014 e non rientra nelle prime 300 frasi, quindi il suo effetto sui risultati è trascurabile. Il controllo non può escludere la sovrapposizione "concettuale" tra il pre-training di un encoder (che ha visto Wikipedia italiana) e WikiNEuRal, che è costruito da Wikipedia: è un limite non eliminabile con i dati disponibili e viene discusso nella Sezione 7.
 
 Abbiamo inoltre misurato la lunghezza in subword. Il massimo è 425 subword, il 99° percentile 91 e il 99,9° percentile 132. Con `max_len = 384` viene troncata **una sola frase** su 88.400, quindi il troncamento non è un fattore confondente.
 
