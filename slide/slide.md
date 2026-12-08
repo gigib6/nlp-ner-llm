@@ -249,6 +249,23 @@ Tre ipotesi, non separabili con i dati disponibili:
 
 ---
 
+## Il divario dipende dal prompt?
+
+Prime **300 frasi**, stessi modelli, T = 0: **parafrasi**, JSON **indentato**, **ordine** degli esempi, **ripetizione** del base.
+
+| Variante | Gemini zero-shot | Gemini few-shot | Groq zero-shot | Groq few-shot |
+|---|---|---|---|---|
+| Base | 0,898 | 0,903 | 0,866 | 0,886 |
+| Parafrasi 1 | 0,885 | – | 0,872 | – |
+| Parafrasi 2 | 0,900 | – | 0,883 | – |
+| JSON indentato | – | – | 0,875 | – |
+
+- righelli (stesse frasi): ds tra seed del BERT **0,005** · divario dal miglior prompt **0,067**
+- Groq zero-shot: max − min **0,017**; significativa solo la parafrasi 2 (**+1,7** [+0,2; +3,4])
+- il prompt sposta ~2 punti, il divario è ~4 volte tanto **[Gemini: da completare il 9 dicembre]**
+
+---
+
 ## Cosa sbagliano i sistemi
 
 <figure>
@@ -325,7 +342,7 @@ Tre ipotesi, non separabili con i dati disponibili:
 
 - confronto tra famiglie **non controllato**: architetture, dati, quote e parsing diversi
 - `nickprock`: scheda incoerente, dati incerti, possibile sovrapposizione con il test
-- **un solo campione few-shot** e una sola formulazione del prompt
+- **un solo campione few-shot**; robustezza alla formulazione misurata su poche varianti e 300 frasi
 - intervalli solo sulla variabilità delle frasi; confronti multipli non corretti
 - benchmark con **solo frasi che contengono entità**: precisione ottimistica
 - gold silver e incoerente: **tetto F1 ≈ 0,993**
