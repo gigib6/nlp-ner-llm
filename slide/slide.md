@@ -114,54 +114,31 @@ Stessi prompt, temperatura 0, stessa funzione di valutazione per tutti.
 - vs Gemini: **+5,7** few-shot [+4,0; +7,4] e **+6,6** zero-shot [+4,8; +8,5] → **significativo**
 - variabilità tra seed: **0,0025**, un ordine di grandezza sotto i divari misurati
 
+> Lo stesso encoder, addestrato in-domain, arriva alla pari del miglior modello pubblico.
+
 ---
 
-## Il divario in un colpo d'occhio
+## Dove si apre il divario: metà è MISC
 
-<table class="barre">
-<tr><td class="nome"><b>BERT ft (3 seed)</b></td><td class="pista"><div style="width:80%; background:#2b6cb0"></div></td><td class="valore"><b>0,970</b></td></tr>
-<tr><td class="nome">nickprock</td><td class="pista"><div style="width:78%; background:#4a5568"></div></td><td class="valore">0,967</td></tr>
-<tr><td class="nome">Gemini few-shot</td><td class="pista"><div style="width:41%; background:#dd6b20"></div></td><td class="valore">0,912</td></tr>
-<tr><td class="nome">Gemini zero-shot</td><td class="pista"><div style="width:35%; background:#dd6b20"></div></td><td class="valore">0,903</td></tr>
-<tr><td class="nome">osiria</td><td class="pista"><div style="width:18%; background:#a0aec0"></div></td><td class="valore">0,877</td></tr>
+<table class="compatta">
+<thead><tr><th>Confronto</th><th>F1 esatto</th><th>Senza MISC</th></tr></thead>
+<tbody>
+<tr><td>vs Gemini zero-shot</td><td>+6,6</td><td><strong>+3,6</strong> [2,2; 5,0]</td></tr>
+<tr><td>vs Gemini few-shot</td><td>+5,7</td><td><strong>+3,0</strong> [1,6; 4,4]</td></tr>
+<tr><td>vs <code>nickprock</code></td><td>+0,2</td><td>+0,3 [−0,1; 0,9]</td></tr>
+</tbody>
 </table>
 
-<div class="nota">Asse troncato: 0,85–1,00. Le barre sono proporzionali all'F1 nel tratto visualizzato, non all'intera scala 0–1.</div>
+<table class="compatta">
+<thead><tr><th>Sistema</th><th>PER</th><th>LOC</th><th>ORG</th><th>MISC</th></tr></thead>
+<tbody>
+<tr><td>BERT ft (3 seed)</td><td>0,984</td><td><strong>0,980</strong></td><td><strong>0,972</strong></td><td><strong>0,882</strong></td></tr>
+<tr><td>Gemini zero-shot</td><td>0,981</td><td>0,927</td><td>0,893</td><td>0,636</td></tr>
+<tr><td><code>osiria</code></td><td>0,971</td><td>0,875</td><td>0,753</td><td>0,714</td></tr>
+</tbody>
+</table>
 
-**Lo stesso encoder, addestrato in-domain, arriva alla pari del miglior modello pubblico.**
-
----
-
-## Metà del divario è MISC
-
-| Confronto | F1 esatto | Senza MISC |
-|---|---|---|
-| vs Gemini zero-shot | +6,6 | **+3,6** [2,2; 5,0] |
-| vs Gemini few-shot | +5,7 | **+3,0** [1,6; 4,4] |
-| vs `nickprock` | +0,2 | +0,3 [−0,1; 0,9] |
-
-Togliendo MISC il vantaggio del fine-tuning **si dimezza**.
-
-MISC è definita per esclusione: il prompt non può trasmettere in poche righe che cosa il dataset considera «altro».
-
-> La parte difficile del compito non è conoscenza del mondo: è **convenzione di annotazione**.
-
----
-
-## Dove si apre il divario
-
-| Sistema | PER | LOC | ORG | MISC |
-|---|---|---|---|---|
-| BERT ft (3 seed) | 0,984 | **0,980** | **0,972** | **0,882** |
-| Gemini zero-shot | 0,981 | 0,927 | 0,893 | 0,636 |
-| `osiria` | 0,971 | 0,875 | 0,753 | 0,714 |
-
-- **PER** è quasi risolto da tutti: 0,96–0,99
-- il divario si apre su **LOC** (−5,3), **ORG** (−7,9) e soprattutto **MISC** (−24,6)
-- su MISC gli LLM hanno precision ≈ 0,4–0,56: assegnano MISC molto più spesso del gold
-- `osiria`, addestrato su convenzioni diverse, sbaglia ORG come i modelli a prompting
-
-**La categoria «altro» è il vero test delle convenzioni del dataset.**
+> Togliendo MISC il divario **si dimezza**: la parte difficile non è conoscenza del mondo, è **convenzione di annotazione**. PER è quasi risolto da tutti; il divario si apre su LOC, ORG e soprattutto MISC, dove gli LLM sovra-predicono (precision ≈ 0,4–0,56).
 
 ---
 
@@ -184,97 +161,69 @@ MISC è definita per esclusione: il prompt non può trasmettere in poche righe c
 
 ## Quanti dati servono? La curva di apprendimento
 
+<table class="due"><tr>
+<td style="width:62%">
 <figure>
-<img src="report/figura_curva_apprendimento.png" alt="Curva di apprendimento">
+<img src="report/figura_curva_apprendimento.png" alt="Curva di apprendimento" style="max-height:400px">
 </figure>
-
-<div class="didascalia">F1 sul benchmark di 500 frasi in funzione delle frasi di training (scala logaritmica), media ± ds su 3 seed. Linee: Gemini zero-shot 0,903 · Gemini few-shot 0,912 · nickprock 0,967.</div>
-
----
-
-## Tre regimi, un messaggio pratico
-
-<table class="kpi"><tr>
-<td><div class="num">3.000–3.700</div><div class="lab">frasi per superare Gemini zero-shot e few-shot</div></td>
-<td><div class="num">44.000</div><div class="lab">frasi per arrivare a 0,2 punti da nickprock</div></td>
-<td><div class="num">+0,5</div><div class="lab">punti da 44.000 a 88.400: il plateau è raggiunto</div></td>
+</td>
+<td style="width:38%">
+<table class="kpi verticale">
+<tr><td><div class="num">3.000–3.700</div><div class="lab">frasi per superare Gemini zero-shot e few-shot</div></td></tr>
+<tr><td><div class="num">44.000</div><div class="lab">frasi per arrivare a 0,2 punti da nickprock</div></td></tr>
+<tr><td><div class="num">+0,5</div><div class="lab">punti da 44.000 a 88.400: il plateau è raggiunto</div></td></tr>
+</table>
+<div class="nota">Curva: media ± ds su 3 seed, scala logaritmica.</div>
+</td>
 </tr></table>
 
-**1. Tratto verticale** · 500 → 2.000 frasi: F1 da 0,585 a 0,886, **+30 punti** in tre raddoppi
-
-**2. Tratto pratico** · 3–4% del dataset basta per superare il prompting; a 10.000 frasi siamo a 0,944
-
-**3. Plateau** · 20.000 → 44.000: +1,1 · 44.000 → 88.400: +0,5
-
-> **Non serve l'intero dataset.** Raddoppiare i dati costa il doppio del tempo per mezzo punto di F1.
+> **Non serve l'intero dataset**: 500 → 2.000 frasi valgono +30 punti, oltre 44.000 ogni raddoppio rende mezzo punto.
 
 ---
 
 ## Il vantaggio dipende dall'encoder?
 
+<table class="due"><tr>
+<td>
 <figure>
 <img src="report/figura_encoder.png" alt="Confronto tra encoder">
 </figure>
+</td>
+<td>
+<h3>Stesso protocollo, cambia solo il modello</h3>
+<ul>
+<li>BERT italiano <strong>0,970</strong> · XLM-R <strong>0,952</strong>: <strong>−1,7</strong> punti [+0,6; +3,0]</li>
+<li>XLM-R resta <strong>sopra tutti i prompt</strong>: +4,9 zero-shot, +4,0 few-shot</li>
+<li>ma è <strong>1,5 punti sotto</strong> <code>nickprock</code> [−2,8; −0,2]</li>
+<li>senza MISC il vantaggio su Gemini few-shot scende a <strong>+1,2</strong> [−0,3; +2,8]: non significativo</li>
+</ul>
+</td>
+</tr></table>
 
-<div class="didascalia">F1 esatto per BERT italiano (3 seed) e XLM-RoBERTa (2 seed), stesso protocollo e stessi dati. Linea tratteggiata: nickprock 0,967.</div>
-
----
-
-## XLM-RoBERTa: il paradigma regge, il margine si riduce
-
-| Encoder | F1 esatto | vs BERT italiano |
-|---|---|---|
-| BERT italiano (3 seed) | **0,970** ± 0,003 | — |
-| XLM-RoBERTa (2 seed) | **0,952** ± 0,006 | **−1,7** [+0,6; +3,0] |
-
-- XLM-R resta **sopra tutti i prompt**: +4,9 su Gemini zero, +4,0 su few-shot
-- ma è **1,5 punti sotto** `nickprock` [−2,8; −0,2]
-- senza MISC il vantaggio su Gemini few-shot scende a **+1,2** [−0,3; +2,8] → **non significativo**
-
-**Il confronto va letto come due pipeline, non come una misura pura di «supervisionato vs prompting».**
-
----
-
-## Perché XLM-R va peggio
-
-Tre ipotesi, non separabili con i dati disponibili:
-
-- **pre-training multilingue** su ~100 lingue vs un BERT solo italiano
-- **tokenizer SentencePiece** (250.000 unità): segmentazione diversa delle parole italiane
-- **protocollo non ottimizzato**: 278M parametri, validazione ancora in crescita all'ultima epoca
-
-> 0,952 è un **limite inferiore**: con un tuning specifico XLM-R potrebbe recuperare parte del divario.
-
-**Conclusione onesta**: una parte del vantaggio dipende dall'encoder e dalla sua messa a punto, non solo dal paradigma.
+> 0,952 è un **limite inferiore**: validazione ancora in crescita e protocollo non ottimizzato. Una parte del vantaggio dipende dall'encoder, non solo dal paradigma.
 
 ---
 
 ## Cosa sbagliano i sistemi
 
+<table class="due"><tr>
+<td style="width:58%">
 <figure>
 <img src="report/figura_errori.png" alt="Categorie di errore">
 </figure>
+</td>
+<td style="width:42%">
+<h3>Chi trova le 1.014 entità del gold</h3>
+<ul>
+<li>tutti e cinque: <strong>854</strong> (84,2%)</li>
+<li>nessuno: <strong>14</strong> (1,4%) → <strong>12</strong> con XLM-R</li>
+<li>il BERT recupera solo «Baja» e «California»: artefatto di annotazione, non conoscenza</li>
+<li>il rumore del gold <strong>non spiega i divari</strong></li>
+</ul>
+</td>
+</tr></table>
 
-<div class="didascalia">Composizione delle predizioni per categoria. BERT ft e nickprock hanno un profilo quasi sovrapposto; i modelli a prompting producono molte più entità «in più».</div>
-
----
-
-## Errori e rumore del gold
-
-| Trovate da | Entità | % |
-|---|---|---|
-| tutti e 5 i sistemi | 854 | 84,2% |
-| 4 sistemi | 73 | 7,2% |
-| 3 sistemi | 42 | 4,1% |
-| 2 sistemi | 25 | 2,5% |
-| 1 sistema | 6 | 0,6% |
-| **nessun sistema** | **14** | **1,4%** |
-
-- con XLM-R come sesto sistema: **12 su 1.014 (1,2%)** non trovate da nessuno
-- il BERT recupera solo «Baja» e «California»: è un artefatto di annotazione, non conoscenza
-- il rumore del gold **non spiega i divari**: resta marginale anche con più supervisione
-
-> Il tetto del gold è ≈ 0,993: differenze di 1–2 decimi di punto non sono interpretabili.
+> BERT ft e `nickprock` hanno un profilo quasi sovrapposto; i prompt producono molte più entità «in più». Il tetto del gold è ≈ 0,993: differenze di 1–2 decimi di punto non sono interpretabili.
 
 ---
 
@@ -300,24 +249,7 @@ Tre ipotesi, non separabili con i dati disponibili:
 
 > **Quando conviene il prompting**: niente dati annotati, dominio nuovo, entità che cambiano continuamente.
 
----
-
-## Quanto costa?
-
-| Sistema | Token prompt | Token risposta | Costo per 500 frasi |
-|---|---|---|---|
-| BERT ft, training | – | – | ~25 min su RTX 4060 |
-| BERT ft, inferenza | – | – | ~40 s su CPU, nessuna quota |
-| Gemini zero-shot | 226 | 25 | ~40 s |
-| Gemini few-shot | 571 | 25 | ~40 s |
-| Groq zero-shot | 300 | 78 | ~4 min |
-| Groq few-shot | 639 | 77 | ~7 min |
-
-**Prompting**: zero addestramento, ma quote, latenza e dipendenza da un servizio esterno.
-
-**Fine-tuning**: costo iniziale, ma inferenza locale, gratuita e riproducibile.
-
-> Il costo vero del fine-tuning in un dominio nuovo sarebbero le **ore di annotazione**.
+<div class="nota"><b>Costo</b> · 25 min di training su RTX 4060, ~40 s di inferenza su CPU, nessuna quota. In un dominio nuovo la voce vera sarebbero le ore di annotazione.</div>
 
 ---
 

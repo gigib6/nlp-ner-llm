@@ -302,3 +302,20 @@ table.kpi .lab {
   font-size: 17px;
   color: #bee3f8;
 }
+
+/* ---------- varianti compatte (deck da 15 slide) ---------- */
+
+.slide table.compatta { font-size: 18px; margin: 10px 0 8px; }
+.slide table.compatta th, .slide table.compatta td { padding: 6px 8px; }
+.slide table.compatta td code { font-size: 0.85em; }
+
+.slide table.kpi.compatta { margin: 8px -18px 10px; }
+.slide table.kpi.compatta td { padding: 10px 14px; }
+.slide table.kpi.compatta .num { font-size: 30px; }
+.slide table.kpi.compatta .lab { font-size: 14px; margin-top: 4px; }
+
+/* KPI in colonna, accanto a una figura */
+.slide table.kpi.verticale { margin: 0; border-spacing: 0 12px; width: 100%; }
+.slide table.kpi.verticale td { width: 100%; padding: 12px 14px; }
+.slide table.kpi.verticale .num { font-size: 28px; }
+.slide table.kpi.verticale .lab { font-size: 14px; margin-top: 3px; }

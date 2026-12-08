@@ -268,3 +268,10 @@ Deadline confermate: relazione entro il **10 dicembre**, appello **17 dicembre**
 - **Scelte grafiche**: stesso blu della relazione (#2b6cb0), tabelle leggibili, barre orizzontali con asse troncato 0,85–1,00 dichiarato in nota, figure riprese da `report/`. Le slide non contengono la §5.7, ancora senza risultati
 - **Note per l'orale** in `slide/note_orali.md`: tempi per slide (~15–17 min), cosa dire, domande probabili con risposta breve, percorso ridotto da 10 minuti
 - **README aggiornato** con la cartella `slide/` e il comando di compilazione
+
+## 8 dicembre
+
+- **Deck ridotto da 22 a 15 slide** per stare sotto i 20 minuti: assorbite le barre dentro "Risultati principali"; "senza MISC" e "per tipo" in un'unica slide; curva e tre regimi in un'unica slide; i tre lucidi su XLM-R in uno; errori e entità condivise in uno; costi spostati in una riga di "Perché vince il fine-tuning"
+- Rimaste fuori come slide autonome: le barre (ridondanti con la tabella) e "Quanto costa?" (un solo punto, ora in una riga)
+- Nuovi stili compatti in `slide/stile_slide.css` (`.compatta`, `.kpi.verticale`) e figure ridimensionate per evitare tagli da `overflow: hidden`; verificato ogni fotogramma
+- `slide/note_orali.md` riscritto: 15 voci, ~15 minuti di parlato, tetto 20, percorso ridotto da 10 minuti aggiornato alla nuova numerazione

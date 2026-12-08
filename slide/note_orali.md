@@ -1,31 +1,26 @@
 # Note per l'esposizione
 
-Durata prevista: **15–17 minuti**, 22 slide. Ogni voce indica cosa dire, non cosa leggere: i numeri sono già sulla slide.
+Durata prevista: **15 minuti di parlato, ~17–18 effettivi, tetto 20**. 15 slide: ogni voce dice cosa dire, non cosa leggere, perché i numeri sono già sulla slide. Le slide 6–12 sono quelle che possono allungarsi: se il tempo sale, tagliare lì.
 
 | # | Slide | Tempo | Cosa dire |
 |---|---|---|---|
 | 1 | Copertina | 20 s | Presentazione, titolo, autori. Una frase sul tema: due modi di fare NER, stesso benchmark. |
-| 2 | Il problema | 50 s | Definire il NER e il BIO in 20 secondi. Poi il punto: il confronto è spesso fatto in modo non controllato; noi lo rendiamo controllato. Enunciare le cinque RQ. |
-| 3 | Dati | 50 s | WikiNEuRal è silver, costruito da Wikipedia. 500 frasi, 1.014 entità. Sottolineare i controlli: zero sovrapposizione, prompt congelati. Il gold ha rumore: tetto 0,993. |
-| 4 | Sistemi | 40 s | Cinque sistemi principali più XLM-R. Groq su 300 frasi per quota. Stessa funzione di valutazione per tutti. |
-| 5 | Metodo | 50 s | Due colonne: gli LLM producono testo, va parsato e allineato; il BERT produce BIO direttamente. Ricordare bootstrap accoppiato e 3 seed. |
-| 6 | Risultati | 60 s | Il numero centrale: 0,970 contro 0,912. Parità con nickprock, differenza significativa con i prompt. La ds tra seed è 0,0025: molto più piccola dei divari. |
-| 7 | Barre | 30 s | Visualizzare il salto. BERT e nickprock in alto, i prompt 6 punti sotto. La barra è troncata a 0,85: dirlo. |
-| 8 | Senza MISC | 50 s | Togliendo MISC il divario si dimezza. Questa è la slide chiave dell'interpretazione: metà del vantaggio è convenzione, non conoscenza. |
-| 9 | Per tipo | 50 s | PER è quasi risolto da tutti. Il divario si apre su LOC, ORG e soprattutto MISC. Gli LLM sovra-predicono MISC. |
-| 10 | Few-shot | 40 s | Gli esempi aiutano poco e dipendono dal modello. Un solo campione: cautela. |
-| 11 | Curva | 50 s | Descrivere la forma: verticale, poi incrocio con i prompt, poi plateau. Media ± ds su 3 seed. |
-| 12 | Tre regimi | 50 s | Il messaggio pratico: 3.000–3.700 frasi per battere il prompting, 44.000 per il plateau. Raddoppiare i dati costa il doppio per mezzo punto. |
-| 13 | Encoder | 40 s | Stesso protocollo, cambia solo il modello. XLM-R 0,952 contro 0,970 del BERT italiano. |
-| 14 | XLM-R | 50 s | Il paradigma regge (sopra i prompt), ma il margine si riduce. Senza MISC il vantaggio su Gemini few-shot non è significativo. |
-| 15 | Perché XLM-R | 40 s | Tre ipotesi in ordine di plausibilità. 0,952 è un limite inferiore: validazione non satura. |
-| 16 | Errori | 45 s | Il profilo del BERT è quasi sovrapposto a nickprock; gli LLM producono molte entità in più; osiria sbaglia i confini. |
-| 17 | Gold | 45 s | L'1,4% non trovato da nessuno scende all'1,2% con XLM-R. Il rumore non spiega i divari. Tetto 0,993. |
-| 18 | Meccanismi | 50 s | Tre meccanismi: convenzioni, coerenza strutturale, calibrazione. Chiudere con quando conviene il prompting. |
-| 19 | Costi | 30 s | BERT: 25 min di training, 40 s di inferenza su CPU. Prompting: zero training ma quote e latenza. Il costo vero è l'annotazione. |
-| 20 | Limiti | 40 s | Non leggere tutti: citare confronto non controllato, un solo campione few-shot, gold silver, un solo encoder aggiuntivo. |
-| 21 | Conclusioni | 60 s | Quattro punti, uno per frase. Chiudere sul messaggio: il fine-tuning impara convenzioni, non conoscenza. |
-| 22 | Chiusura | 10 s | Ringraziare e aprire le domande. |
+| 2 | Il problema | 70 s | Definire il NER e il BIO in 20 secondi. Poi il punto: il confronto è spesso fatto in modo non controllato; noi lo rendiamo controllato. Enunciare le cinque RQ. |
+| 3 | Dati | 60 s | WikiNEuRal è silver, costruito da Wikipedia. 500 frasi, 1.014 entità. Sottolineare i controlli: zero sovrapposizione, prompt congelati. Il gold ha rumore: tetto 0,993. |
+| 4 | Sistemi | 45 s | Cinque sistemi principali più XLM-R. Groq su 300 frasi per quota. Stessa funzione di valutazione per tutti. |
+| 5 | Metodo | 60 s | Due colonne: gli LLM producono testo, va parsato e allineato; il BERT produce BIO direttamente. Ricordare bootstrap accoppiato e 3 seed. |
+| 6 | Risultati | 75 s | Il numero centrale: 0,970 contro 0,912. Parità con nickprock, differenza significativa con i prompt. La ds tra seed è 0,0025: molto più piccola dei divari. |
+| 7 | Divario e MISC | 90 s | Due passaggi: togliendo MISC il divario si dimezza; per tipo, PER è quasi risolto da tutti e il buco è LOC, ORG e soprattutto MISC, dove gli LLM sovra-predicono. È la slide dell'interpretazione. |
+| 8 | Few-shot | 50 s | Gli esempi aiutano poco e dipendono dal modello. Un solo campione: cautela. |
+| 9 | Curva | 80 s | Descrivere la forma: verticale, poi incrocio con i prompt a 3.000–3.700 frasi, poi plateau a 44.000. Chiudere sul messaggio pratico: non serve l'intero dataset. |
+| 10 | Encoder | 80 s | Stesso protocollo, cambia solo il modello: XLM-R 0,952 contro 0,970. Il paradigma regge, il margine si riduce; senza MISC il vantaggio su few-shot non è significativo. 0,952 è un limite inferiore. |
+| 11 | Errori | 70 s | Il profilo del BERT è quasi sovrapposto a nickprock; gli LLM producono molte entità in più. L'1,4% non trovato da nessuno scende all'1,2% con XLM-R. Il rumore non spiega i divari. |
+| 12 | Meccanismi | 80 s | Tre meccanismi: convenzioni, coerenza strutturale, calibrazione. Chiudere con quando conviene il prompting e con il costo (25 min di training, 40 s di inferenza). |
+| 13 | Limiti | 50 s | Non leggere tutti: citare confronto non controllato, un solo campione few-shot, gold silver, un solo encoder aggiuntivo. |
+| 14 | Conclusioni | 70 s | Quattro punti, uno per frase. Chiudere sul messaggio: il fine-tuning impara convenzioni, non conoscenza. |
+| 15 | Chiusura | 10 s | Ringraziare e aprire le domande. |
+
+Totale parlato: **~15 minuti**. Il margine fino a 20 serve per le pause, i passaggi sulle figure e le domande di chiarimento a metà esposizione.
 
 ## Domande probabili
 
@@ -39,5 +34,6 @@ Durata prevista: **15–17 minuti**, 22 slide. Ogni voce indica cosa dire, non c
 
 ## Se il tempo stringe (10 minuti)
 
-Mantenere: 1, 2, 3, 4, 6, 8, 11, 12, 14, 18, 21, 22.
-Saltare o accorpare: 5 (metodo nel discorso), 7 (le barre), 10, 13 (basta il numero), 15, 16, 17, 19, 20.
+Mantenere: **1, 2, 3, 6, 7, 9, 10, 14, 15**.
+
+Saltare o accorpare: 4 (i sistemi si nominano a voce), 5 (metodo nel discorso), 8, 11 (basta «l'1,4% non è trovato da nessuno»), 12 (un meccanismo solo, le convenzioni), 13 (due limiti citati a voce).
