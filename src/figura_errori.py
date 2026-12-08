@@ -8,6 +8,7 @@ Uso:
 """
 
 import json
+import os
 from pathlib import Path
 
 import matplotlib
@@ -26,13 +27,14 @@ SISTEMI = [
     ("osiria", "outputs/test_fine_tuned_osiria.jsonl"),
 ]
 
+UNIBO = os.environ.get("FIG_UNIBO") == "1"
 CATEGORIE = [
-    ("corretta", "correct", "#2f855a"),
-    ("tipo_sbagliato", "type", "#ecc94b"),
-    ("confini_sbagliati", "boundaries", "#ed8936"),
-    ("confini_e_tipo_sbagliati", "boundaries+type", "#c05621"),
-    ("in_piu_non_nel_gold", "spurious", "#9b2c2c"),
-    ("mancante", "missing", "#e53e3e"),
+    ("corretta", "correct", "#e6e7e9" if UNIBO else "#2f855a"),
+    ("tipo_sbagliato", "type", "#e8c0bc" if UNIBO else "#ecc94b"),
+    ("confini_sbagliati", "boundaries", "#c98a86" if UNIBO else "#ed8936"),
+    ("confini_e_tipo_sbagliati", "boundaries+type", "#a55652" if UNIBO else "#c05621"),
+    ("in_piu_non_nel_gold", "spurious", "#8c1d1a" if UNIBO else "#9b2c2c"),
+    ("mancante", "missing", "#bb2e29" if UNIBO else "#e53e3e"),
 ]
 
 dati = {}
@@ -89,7 +91,7 @@ for chiave, etichetta, colore in CATEGORIE:
     for j, v in enumerate(valori):
         if v >= 4.5:
             ax.text(sinistra[j] + v / 2, j, f"{v:.0f}", ha="center", va="center",
-                    fontsize=7, color="white" if chiave != "tipo_sbagliato" else "#333")
+                    fontsize=7, color="#333" if chiave in ("tipo_sbagliato", "corretta") else "white")
     sinistra = [s + v for s, v in zip(sinistra, valori)]
 
 ax.set_xlim(0, 100)
@@ -101,10 +103,11 @@ ax.legend(ncol=3, fontsize=7.4, frameon=False, loc="upper center",
           bbox_to_anchor=(0.5, 1.22))
 fig.tight_layout()
 
-Path("report").mkdir(exist_ok=True)
+uscita = Path("slide") if UNIBO else Path("report")
+uscita.mkdir(exist_ok=True)
 for ext in ("pdf", "png"):
-    fig.savefig(f"report/figura_errori.{ext}", dpi=200)
-print("Scritto report/figura_errori.pdf/.png")
+    fig.savefig(uscita / f"figura_errori.{ext}", dpi=200)
+print(f"Scritto {uscita}/figura_errori.pdf/.png")
 for nome, _ in SISTEMI:
     c = risultati[nome]
     print(f"{nome:14} corretta {c['corretta']:4d}  "

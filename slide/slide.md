@@ -187,7 +187,7 @@ First **300 sentences**, same models, T = 0: **paraphrases**, **indented JSON**,
 <table class="due"><tr>
 <td style="width:62%">
 <figure>
-<img src="report/figura_curva_apprendimento.png" alt="Learning curve" style="max-height:400px">
+<img src="slide/figura_curva_apprendimento.png" alt="Learning curve" style="max-height:400px">
 </figure>
 </td>
 <td style="width:38%">
@@ -209,7 +209,7 @@ First **300 sentences**, same models, T = 0: **paraphrases**, **indented JSON**,
 <table class="due"><tr>
 <td>
 <figure>
-<img src="report/figura_encoder.png" alt="Encoder comparison">
+<img src="slide/figura_encoder.png" alt="Encoder comparison">
 </figure>
 </td>
 <td>
@@ -232,7 +232,7 @@ First **300 sentences**, same models, T = 0: **paraphrases**, **indented JSON**,
 <table class="due"><tr>
 <td style="width:58%">
 <figure>
-<img src="report/figura_errori.png" alt="Error categories">
+<img src="slide/figura_errori.png" alt="Error categories">
 </figure>
 </td>
 <td style="width:42%">

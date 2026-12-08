@@ -294,3 +294,10 @@ Deadline confermate: relazione entro il **10 dicembre**, appello **17 dicembre**
 - **Slide**: aggiunta la slide "Does the gap depend on the prompt?" (dopo il few-shot) e **rimossa l'ultima slide di chiusura con "Questions?"** su richiesta esplicita; il deck resta a **15 slide**, ~15–16 minuti di parlato
 - `slide/note_orali.md` aggiornato alla nuova numerazione (15 slide, senza chiusura) e arricchito con le domande sulla robustezza dei prompt
 - **Commit solo locale, nessun push** (regola: mai push senza autorizzazione)
+
+## 8 dicembre (palette Unibo)
+
+- Slide passate al **rosso istituzionale Alma Mater Studiorum** (Pantone 1805 C, `#BB2E29`) come colore primario, con il grigio Cool Gray 11 (`#53565A`); copertina e sfondi scuri in bordeaux profondo (`#6E1613`)
+- Font passato a **Carlito**, equivalente libero di Calibri, tra i caratteri indicati dal manuale di identità di Ateneo; verificato che nessuna slide vada in overflow
+- Figure delle slide rigenerate nella stessa palette con `FIG_UNIBO=1` (`figura_curva.py`, `figura_encoder.py`, `figura_errori.py`) e salvate in `slide/`; **le figure della relazione restano blu e non cambiano**
+- Nessun push
