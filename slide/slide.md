@@ -159,6 +159,29 @@ Same prompts, temperature 0, same evaluation function for all.
 
 ---
 
+## Does the gap depend on the prompt?
+
+First **300 sentences**, same models, T = 0: **paraphrases**, **indented JSON**, **example order**, **repetition** of the base.
+
+<table class="compatta">
+<thead><tr><th>Variant</th><th>Gemini zero</th><th>Gemini few</th><th>Groq zero</th><th>Groq few</th></tr></thead>
+<tbody>
+<tr><td>Base</td><td>0.898</td><td>0.903</td><td>0.866</td><td>0.886</td></tr>
+<tr><td>Paraphrase 1</td><td>0.885</td><td>–</td><td>0.872</td><td>–</td></tr>
+<tr><td>Paraphrase 2</td><td>0.900</td><td>–</td><td>0.883</td><td>–</td></tr>
+<tr><td>Paraphrase 3</td><td>–</td><td>–</td><td>0.844</td><td>–</td></tr>
+<tr><td>Indented JSON</td><td>–</td><td>–</td><td>0.875</td><td>–</td></tr>
+</tbody>
+</table>
+
+- yardsticks on the same sentences: BERT seed sd **0.005** · gap from the best prompt **0.067**
+- max − min: Groq **0.039** (minimal prompt **−2.2**, paraphrase 2 **+1.7**) · Gemini **0.015**
+- a poor prompt costs up to 2 points, the best gains ≤ 1.7: BERT stays **≥ 7 points** ahead
+
+> The prompt matters more than a single run suggests, but **no formulation comes close to fine-tuning**.
+
+---
+
 ## How much data is needed? The learning curve
 
 <table class="due"><tr>
@@ -274,12 +297,3 @@ Same prompts, temperature 0, same evaluation function for all.
 <p><b>3 · The level depends on the encoder.</b> XLM-RoBERTa stays above the prompts but 1.7 points below Italian BERT: the paradigm holds, the margin does not.</p>
 <p><b>4 · The choice is practical.</b> Prompting without data and on new domains; fine-tuning with stable conventions, rigid format and local inference.</p>
 </div>
-
----
-
-<!-- layout: chiusura -->
-<div class="etichetta">Thank you for your attention</div>
-
-<div class="frase">«It is not that fine-tuning knows more: it learns the annotation conventions that a prompt cannot convey in a few lines.»</div>
-
-<div class="domande">Questions?</div>

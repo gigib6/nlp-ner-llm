@@ -12,13 +12,13 @@ Expected duration: **15 minutes of speech, ~17–18 actual, cap 20**. 15 slides:
 | 6 | Results | 75 s | The central number: 0.970 against 0.912. Parity with nickprock, significant difference with the prompts. Seed sd is 0.0025: much smaller than the gaps. |
 | 7 | Gap and MISC | 90 s | Two steps: removing MISC halves the gap; by type, PER is almost solved by all and the hole is LOC, ORG and especially MISC, where LLMs over-predict. This is the interpretation slide. |
 | 8 | Few-shot | 50 s | Examples help little and depend on the model. A single sample: caution. |
-| 9 | Curve | 80 s | Describe the shape: vertical, then the crossing with the prompts at 3,000–3,700 sentences, then the plateau at 44,000. Close on the practical message: the whole dataset is not needed. |
-| 10 | Encoder | 80 s | Same protocol, only the model changes: XLM-R 0.952 against 0.970. The paradigm holds, the margin shrinks; without MISC the advantage over few-shot is not significant. 0.952 is a lower bound. |
-| 11 | Errors | 70 s | BERT's profile is almost superimposed on nickprock; LLMs produce many more entities. The 1.4% found by no one drops to 1.2% with XLM-R. Noise does not explain the gaps. |
-| 12 | Mechanisms | 80 s | Three mechanisms: conventions, structural consistency, calibration. Close with when prompting is preferable and with the cost (25 min training, 40 s inference). |
-| 13 | Limitations | 50 s | Do not read them all: mention uncontrolled comparison, a single few-shot sample, silver gold, a single additional encoder. |
-| 14 | Conclusions | 70 s | Four points, one per sentence. Close on the message: fine-tuning learns conventions, not knowledge. |
-| 15 | Closing | 10 s | Thank the audience and open the questions. |
+| 9 | Prompt robustness | 70 s | The question: does the gap depend on how the prompt is written? Variants on the same 300 sentences; compare the spread with two yardsticks: BERT seed sd (0.005) and the gap (0.067). Groq zero-shot spans 0.844–0.883 (3.9 points), Gemini 1.5 points so far. A poor prompt loses up to 2 points, but the best gains at most 1.7 and stays 7–9 points behind BERT. Mention the alignment effect (absent entities from 2 to 18 with the minimal prompt). |
+| 10 | Curve | 80 s | Describe the shape: vertical, then the crossing with the prompts at 3,000–3,700 sentences, then the plateau at 44,000. Close on the practical message: the whole dataset is not needed. |
+| 11 | Encoder | 80 s | Same protocol, only the model changes: XLM-R 0.952 against 0.970. The paradigm holds, the margin shrinks; without MISC the advantage over few-shot is not significant. 0.952 is a lower bound. |
+| 12 | Errors | 70 s | BERT's profile is almost superimposed on nickprock; LLMs produce many more entities. The 1.4% found by no one drops to 1.2% with XLM-R. Noise does not explain the gaps. |
+| 13 | Mechanisms | 80 s | Three mechanisms: conventions, structural consistency, calibration. Close with when prompting is preferable and with the cost (25 min training, 40 s inference). |
+| 14 | Limitations | 50 s | Do not read them all: mention uncontrolled comparison, a single few-shot sample (robustness is measured, but on few variants), silver gold, a single additional encoder. |
+| 15 | Conclusions | 70 s | Four points, one per sentence. Close on the message: fine-tuning learns conventions, not knowledge. Thank the audience and open the questions. |
 
 Total speech: **~15 minutes**. The margin up to 20 is for pauses, pointing at figures and mid-talk clarification questions.
 
@@ -29,11 +29,16 @@ Total speech: **~15 minutes**. The margin up to 20 is for pauses, pointing at fi
 - **"Does fine-tuning just have more data?"** No: the curve shows that 3–4k sentences are enough, and the gain holds with the same encoder. It is the learned convention.
 - **"Does XLM-R weaken the thesis?"** It partly resizes it: the paradigm remains superior, but the absolute level depends on the encoder. Say it openly.
 - **"Why not a larger model?"** It would not separate paradigm and size; it is declared among the limitations. The comparison is between practicable pipelines.
-- **"Are the prompts robust?"** A study is planned in Section 5.7 and not yet included; a single sample of examples is a declared limitation.
+- **"Are the prompts robust?"** Section 5.7: three paraphrases, indented JSON, example order and a repetition, on the same 300 sentences. The spread must be compared with the seed sd (0.005) and with the gap (0.067). Groq zero-shot spans 3.9 points, but the best formulation still loses 7–9 points to BERT.
+- **"Why only 300 sentences?"** The free quota: Gemini 500 requests per day, Groq 200,000 tokens. These are the same 300 sentences on which every system, Groq included, is available, and the yardsticks are recomputed there as well.
+- **"What does the base repetition measure?"** The same prompt run twice at temperature 0: it says how much the result changes with nothing changed. Variants are read net of that variability.
+- **"What if the model changed since October?"** Base runs are from early October, variants from December. A provider update would be confused with the prompt effect: the base repetition is also there to estimate it.
+- **"Why do absent entities grow with paraphrase 1?"** It does not ask for the text "exactly as it appears in the sentence": the model rewrites more and the aligner cannot find it. Part of the difference is output conversion, not entity recognition.
+- **"Could a better variant change the conclusions?"** Only if the gain approached the 6.7-point gap; with 300 sentences, differences below one point are not distinguishable (a single run has a ±2.5-point interval).
 - **"How did you handle quotas?"** Gemini 500 requests/day, Groq 200k tokens/day on 300 sentences; automatic resume of runs.
 
 ## If time is short (10 minutes)
 
-Keep: **1, 2, 3, 6, 7, 9, 10, 14, 15**.
+Keep: **1, 2, 3, 6, 7, 10, 11, 15**.
 
-Skip or merge: 4 (name the systems aloud), 5 (method in the speech), 8, 11 (just "1.4% is found by no one"), 12 (one mechanism only, conventions), 13 (mention two limitations aloud).
+Skip or merge: 4 (name the systems aloud), 5 (method in the speech), 8, 9 (just "variants move the result but stay 7–9 points behind"), 12 (just "1.4% is found by no one"), 13 (one mechanism only, conventions), 14 (mention two limitations aloud).

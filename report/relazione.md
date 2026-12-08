@@ -330,23 +330,34 @@ One technical detail worth declaring: XLM-RoBERTa does not fit in the 8 GB of th
 
 ## 5.7 Prompt robustness
 
-All prompting results refer to a single prompt and a single sample of examples. To measure how much the formulation weighs, we evaluate some variants on the same subset of 300 sentences: three paraphrases of the zero-shot prompt, two different orders of the few-shot examples, and two output formats (compact JSON array and indented JSON). The metric of interest is not only mean F1, but the **variance across variants**, to be compared with the variance across fine-tuning seeds (≈0.002 of F1).
+All prompting results in the previous sections refer to a single prompt per configuration, written by us and frozen before the test, and to a single sample of examples. Part of the gap with fine-tuning could therefore depend on an unfortunate formulation. To measure it we evaluate some variants on the first 300 sentences of the benchmark, with the same models, the same temperature (0), the same eight examples and the same alignment and evaluation procedure:
 
-If the variance across prompts is of the same order as the gap between prompting and fine-tuning (≈0.06), then the main comparison must be resized: part of the gap could be due to an unfortunate formulation. If it is much smaller (≲0.01), the gap is solid. This experiment also answers a limitation declared in the previous version of the work: the prompts were written by a single person and there was no systematic study of their sensitivity.
+- three **paraphrases** of the zero-shot prompt: longer definitions and a different order of the types (paraphrase 1), instructional style with examples inside the definition of the types (paraphrase 2), minimal prompt (paraphrase 3);
+- the **output format**: indented multi-line JSON instead of the compact array, in zero-shot and in few-shot;
+- the **order of the examples**: the same eight examples shuffled (seed 999) instead of the original order, which presents them two per type in the order PER, LOC, ORG, MISC;
+- an identical **repetition** of the original few-shot prompt, to estimate how much the result changes between two runs of the same prompt at temperature 0.
 
-**Variant results (in progress).** The plan is in `src/prompt_variants.json`: 24 runs in total (3 paraphrases × 2 models × 2 configurations + 2 orders × 2 models + 2 formats × 2 models), evaluated on the first 300 sentences. The Gemini quota (500/day) requires 4 days for the three zero-shot paraphrases alone; Groq is faster.
+The texts are in `src/prompt_variants.json` and `src/prompts.py`; the summary is recomputed with `src/riassumi_varianti.py`.
+
+For each configuration we measure the **dispersion across formulations**, that is the difference between the highest and the lowest F1, and we compare it with two references computed on the same 300 sentences: the standard deviation across the three fine-tuned BERT seeds (0.974, 0.964 and 0.972, hence about 0.005) and the gap between BERT (mean 0.970) and the best prompt (Gemini few-shot, 0.903), that is 0.067. If the dispersion stays below 0.01 the formulation does not explain the gap; between 0.01 and 0.03 part of the gap depends on the prompt and must be declared; above 0.05 the main comparison must be resized. Each variant is also compared with the base prompt of the same configuration with the paired bootstrap of Section 4.2.
 
 | Variant | Gemini zero-shot | Gemini few-shot | Groq zero-shot | Groq few-shot |
 |---|---|---|---|---|
 | Base (original) | 0.898 | 0.903 | 0.866 | 0.886 |
-| Paraphrase 1 | [F1] | – | [F1] | – |
-| Paraphrase 2 | [F1] | – | – | – |
-| Paraphrase 3 | [F1] | – | – | – |
-| Example order 1 | – | [F1] | – | [F1] |
-| Example order 2 | – | [F1] | – | – |
-| Pretty format | [F1] | [F1] | [F1] | [F1] |
+| Paraphrase 1 | 0.885 | – | 0.872 | – |
+| Paraphrase 2 | 0.900 | – | 0.883 | – |
+| Paraphrase 3 | – | – | 0.844 | – |
+| Example order 1 (repetition of base) | – | – | – | – |
+| Example order 2 | – | – | – | – |
+| Pretty format | – | – | 0.875 | – |
 
-<p class="didascalia"><b>Table 8.</b> Exact F1 per prompt variant (300 sentences). The variance across variants will be compared with sd=0.002 for fine-tuning.</p>
+<p class="didascalia"><b>Table 8.</b> Exact F1 per prompt variant on the first 300 sentences. The "Base" row reports the values of Table 4. "–": variant not planned or not executed because of quota limits. The base repetition uses the same few-shot prompt and measures the variability between two runs.</p>
+
+With Groq zero-shot the five formulations (base prompt, three paraphrases, indented JSON) range from 0.844 to 0.883: the dispersion is 0.039, eight times the variability across BERT seeds and more than half of the gap with fine-tuning. It thus exceeds the band that must be declared, but remains below the 0.05 threshold beyond which the comparison should be resized. The differences demonstrable from the base prompt are two and go in opposite directions: paraphrase 2 gains 1.7 points (interval [+0.2; +3.4]), the minimal prompt of paraphrase 3 loses 2.2 ([−3.8; −0.7]); paraphrase 1 (+0.6 [−0.5; +1.6]) and the indented JSON (+0.9 [−0.4; +2.3]) remain within the margin of uncertainty. With Gemini zero-shot, on the three formulations complete so far, the dispersion is 0.015: paraphrase 1 loses 1.4 points ([−2.4; −0.4]) and paraphrase 2 is on a par with the base prompt (+0.1 [−0.9; +1.2]). Dispersion mostly measures how much is lost with a poorer or less precise prompt. What matters for the gap, however, is how much is gained with a better one, and the maximum gain is 1.7 points with Groq and zero with Gemini: the best formulation remains 7 points away from BERT with Gemini (0.900) and almost 9 with Groq (0.883). The prompt matters, more than the interval of a single run would show, but no formulation comes close to fine-tuning. **[TO BE COMPLETED when Gemini paraphrase 3 and the repetition finish: final Gemini dispersion and outcome of the repetition.]**
+
+Formulations change not only the model, but also what the aligner manages to recover. Paraphrases 1 and 3 do not ask to report the text "exactly as it appears in the sentence": with Groq the entities discarded because absent from the sentence go from 2 to 11 with paraphrase 1 and to 18 with the minimal prompt, out of 650–690 predicted (6 with paraphrase 2, 4 with the indented JSON), while those discarded because overlapping remain between 7 and 10 in all variants. With Gemini the effect is smaller: the absent ones go from 3 to 6 with paraphrase 1 and to 4 with paraphrase 2. Part of the differences between variants is therefore an effect of converting the output into tags, not of the model's ability to recognise entities.
+
+The experiment has precise limits. The variants were written by us, like the original prompt, and do not cover the space of possible formulations; the order of the examples changes but not their choice, so there is still a single sample of examples. Robustness is measured mostly on zero-shot: the paraphrases concern only that prompt, and for few-shot the variants executed are few. The 300 sentences give wide confidence intervals, within which differences below one point are not distinguishable; each variant is run once, except for the base repetition, and not all combinations were executed because of quota limits. Finally, the variants were run in December and the base runs in early October: a model update on the provider side would be confused with the effect of the formulation, and this is another reason why the base repetition is included.
 
 ## 5.8 Costs
 
@@ -464,7 +475,7 @@ These mechanisms also explain **when prompting is preferable**. If there are no 
 
 Three choices strengthen internal validity. The prompts were developed only on the dev set and frozen before the test; the checkpoint is chosen on validation only; evaluation uses the same function for all systems. The paired bootstrap accounts for sentence variability and comparisons are made on the same 500 sentences, with Groq's 300 sentences as a random prefix of the same 500.
 
-Three problems remain. The first is that the test set contains only sentences with at least one entity, so precision is optimistic and does not measure hallucinations on text without entities. The second is that the prompts were written by a single person and, in the current version, there is not yet a study of robustness to formulation: Section 5.7 is designed precisely to fill this gap. The third is that multiple comparisons are not formally corrected.
+Three problems remain. The first is that the test set contains only sentences with at least one entity, so precision is optimistic and does not measure hallucinations on text without entities. The second is that the prompts were written by a single person: Section 5.7 measures the sensitivity to formulation, but its variants were written by us as well and do not cover the space of possible formulations. The third is that multiple comparisons are not formally corrected.
 
 ## 7.4 External validity
 
@@ -499,7 +510,9 @@ The learning curve shows that fine-tuning beats prompting already with about 3,0
 
 The second encoder confirms the sign but reduces the margin: XLM-RoBERTa, with the same protocol, obtains 0.952, still 4.0 points above Gemini few-shot but 1.7 below the Italian BERT. Part of the advantage therefore depends on the encoder and on its tuning, not only on the paradigm.
 
-In practice, an LLM is a solution without training and without annotated data, but it costs more tokens and time than a modest-sized BERT running on CPU; the choice depends on how much annotation conventions are controlled and on how much data and resources are available. The work leaves three developments: the study of prompt robustness, to separate model quality from formulation quality; the specific optimisation of XLM-RoBERTa, which with the Italian BERT protocol did not saturate and might recover part of the gap; evaluation on domains other than Wikipedia, where the advantage of pre-training on the same source is no longer a confounding factor.
+The prompt-robustness study shows that formulation moves the result by up to 3.9 points on Groq, more than the interval of a single run would suggest, but that no variant comes close to fine-tuning: the best formulation still loses 7 to 9 points.
+
+In practice, an LLM is a solution without training and without annotated data, but it costs more tokens and time than a modest-sized BERT running on CPU; the choice depends on how much annotation conventions are controlled and on how much data and resources are available. The work leaves three developments: extending the prompt-robustness study to more paraphrases and to few-shot, to separate model quality from formulation quality; the specific optimisation of XLM-RoBERTa, which with the Italian BERT protocol did not saturate and might recover part of the gap; evaluation on domains other than Wikipedia, where the advantage of pre-training on the same source is no longer a confounding factor.
 
 # 9. Reproducibility
 

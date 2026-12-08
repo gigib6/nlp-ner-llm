@@ -284,3 +284,13 @@ Deadline confermate: relazione entro il **10 dicembre**, appello **17 dicembre**
 - `slide/note_orali.md` riscritto in inglese, 15 voci, ~15 minuti di parlato, tetto 20
 - Il prompt in Appendice A resta in italiano: è il testo realmente inviato ai modelli, tradurlo avrebbe falsato la riproducibilità. Anche i nomi delle entità citate restano in italiano
 - **Commit locale senza push** (su richiesta: niente push senza autorizzazione)
+
+## 8 dicembre (inglese, §5.7 di Simone)
+
+- Nel frattempo `origin/correzioni-revisione` è avanzato a `a93223a`: la §5.7 non è più un segnaposto, contiene le varianti reali (parafrasi, JSON indentato, ordine degli esempi, ripetizione), la Tabella 8 compilata e due paragrafi su allineatore e limiti. Il branch **non è stato unito**: il contenuto è stato ripreso e tradotto a mano su `master`
+- **Relazione inglese aggiornata alla §5.7 nuova** (25 pagine): testo tradotto, Tabella 8 con i valori reali (Groq zero-shot 0,844–0,883, dispersione 0,039; Gemini 0,015), paragrafi su entità assenti/sovrapposte e sui limiti. Verificato che i numeri coincidano uno a uno con la versione italiana
+- Resta un segnaposto dichiarato in inglese: **[TO BE COMPLETED …]** per la parafrasi 3 di Gemini e la ripetizione del base, ancora in corso sul branch (stop il 9 dicembre alle 18:00)
+- Corrette due frasi che erano diventate incoerenti col nuovo contenuto: la §7.3 non dice più che lo studio di robustezza «non c'è ancora», e la conclusione aggiorna i tre sviluppi futuri
+- **Slide**: aggiunta la slide "Does the gap depend on the prompt?" (dopo il few-shot) e **rimossa l'ultima slide di chiusura con "Questions?"** su richiesta esplicita; il deck resta a **15 slide**, ~15–16 minuti di parlato
+- `slide/note_orali.md` aggiornato alla nuova numerazione (15 slide, senza chiusura) e arricchito con le domande sulla robustezza dei prompt
+- **Commit solo locale, nessun push** (regola: mai push senza autorizzazione)
