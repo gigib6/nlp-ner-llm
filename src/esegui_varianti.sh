@@ -24,13 +24,14 @@ CODA_GEMINI=(
   "zs_parafrasi1|outputs/test_zs_parafrasi1_gemini.jsonl|"
   "zs_parafrasi2|outputs/test_zs_parafrasi2_gemini.jsonl|"
   "zs_parafrasi3|outputs/test_zs_parafrasi3_gemini.jsonl|"
+  "few_shot|outputs/test_fs_ordine1_ripetizione_gemini.jsonl|"
   "zs_pretty|outputs/test_zs_pretty_gemini.jsonl|"
   "fs_ordine2|outputs/test_fs_ordine2_gemini.jsonl|"
   "fs_pretty|outputs/test_fs_pretty_gemini.jsonl|"
-  "few_shot|outputs/test_fs_ordine1_ripetizione_gemini.jsonl|"
 )
-# Groq: prima tutte le formulazioni zero-shot (5 sulla stessa colonna anche se Gemini
-# resta bloccato), poi il few-shot, che da solo supera la quota giornaliera di token.
+# Groq: prima le formulazioni zero-shot, poi la ripetizione del base few-shot e il JSON
+# indentato few-shot (ognuna vale circa 215.000 token, più della quota giornaliera).
+# Gemini: dopo la parafrasi 3 la ripetizione del base, poi le altre varianti se resta quota.
 CODA_GROQ=(
   "zs_parafrasi1|outputs/test_zs_parafrasi1_groq.jsonl|"
   "zs_pretty|outputs/test_zs_pretty_groq.jsonl|"

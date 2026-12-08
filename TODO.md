@@ -35,15 +35,30 @@ Aggiornato al 7 dicembre 2026, ore 18:20. Invio della relazione: **10 dicembre**
 ### Sezione 5.7 [Simo]
 
 - [ ] Output delle varianti in `outputs/` (un JSONL per variante e provider, prime 300 frasi)
-  - [ ] Groq zero-shot, parafrasi 2 (in corso: 12/300)
-  - [ ] Groq zero-shot, parafrasi 3
-  - [ ] Groq few-shot, ripetizione del base
-  - [ ] Groq few-shot, formato pretty
-  - [ ] Gemini zero-shot, parafrasi 1 (ferma a 5/300: 503 «high demand», sovraccarico del livello gratuito)
-  - [ ] Gemini zero-shot, parafrasi 2 e 3
-  - [ ] Gemini zero-shot, formato pretty
-  - [ ] Gemini few-shot, ordine esempi 2, formato pretty, ripetizione del base
-- [ ] 8 dicembre mattina: controllare le run; se Gemini è ancora in 503, decidere tra fatturazione e §5.7 solo su Groq
+  - [x] ~~Groq zero-shot: parafrasi 1, 2, 3 e JSON indentato~~
+  - [x] ~~Gemini zero-shot: parafrasi 1 e 2~~
+  - [ ] Gemini zero-shot, parafrasi 3 (ferma a 103/300 per la quota: finisce il 9 mattina dopo le 9)
+  - [ ] Gemini few-shot, ripetizione del base
+  - [ ] Groq few-shot, ripetizione del base (ferma a 47/300)
+  - [ ] Se resta quota: Gemini zero-shot JSON indentato e ordine esempi 2, Groq few-shot JSON indentato; altrimenti «–»
+
+### Run da continuare con le chiavi di Gigi [Gigi]
+
+Lo script riprende da solo dai file parziali già sul branch (Gemini parafrasi 3 a 103/300, Groq ripetizione a 47/300).
+Ordine delle code: Gemini parafrasi 3 → ripetizione few-shot → JSON indentato zero-shot → ordine esempi 2 → JSON indentato few-shot; Groq ripetizione few-shot → JSON indentato few-shot.
+
+```bash
+git pull                                  # branch correzioni-revisione
+# in .env: GEMINI_API_KEY e GROQ_API_KEY (con la Q) di Gigi
+setsid nohup bash src/esegui_varianti.sh > /dev/null 2>&1 &
+viddy -n 10 'wc -l outputs/test_*_gemini.jsonl outputs/test_*_groq.jsonl'   # avanzamento
+tail -f logs_varianti/gemini.log                                              # errori e pause
+```
+
+Se si ferma per quota o per errori 503 riprova da solo ogni 15 minuti; si ferma comunque il 9 dicembre alle 18.
+Prima di spegnere, controllare che i file siano integri; a fine giornata committare i `.jsonl` in `outputs/` e pushare.
+Le run devono girare su un solo PC alla volta: due script sullo stesso file scriverebbero le stesse frasi due volte.
+- [x] ~~8 dicembre mattina: controllare le run (Gemini ripartito, niente fatturazione)~~
 - [ ] `risultati/varianti.csv` definitivo (`variante,provider,configurazione,f1_esatto`, generato da `riassumi_varianti.py`)
 - [ ] Tabella 8 definitiva in `report/relazione.md` e tabella della slide 16 (`riassumi_varianti.py --aggiorna_relazione --aggiorna_slide`)
 - [ ] Completare i due segnaposto «[DA COMPLETARE…]» della §5.7 con i numeri finali e la conclusione (confronto con la ds tra seed, 0,005, e con il divario, 0,067)
