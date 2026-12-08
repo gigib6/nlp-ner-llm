@@ -258,11 +258,12 @@ Prime **300 frasi**, stessi modelli, T = 0: **parafrasi**, JSON **indentato**, *
 | Base | 0,898 | 0,903 | 0,866 | 0,886 |
 | Parafrasi 1 | 0,885 | – | 0,872 | – |
 | Parafrasi 2 | 0,900 | – | 0,883 | – |
+| Parafrasi 3 | – | – | 0,844 | – |
 | JSON indentato | – | – | 0,875 | – |
 
 - righelli (stesse frasi): ds tra seed del BERT **0,005** · divario dal miglior prompt **0,067**
-- Groq zero-shot: max − min **0,017**; significativa solo la parafrasi 2 (**+1,7** [+0,2; +3,4])
-- il prompt sposta ~2 punti, il divario è ~4 volte tanto **[Gemini: da completare il 9 dicembre]**
+- max − min: Groq **0,039** (prompt minimo **−2,2**, parafrasi 2 **+1,7**) · Gemini **0,015**
+- un prompt povero costa fino a 2 punti, il migliore ne guadagna ≤ 1,7: il BERT resta a ≥ 7 punti
 
 ---
 
