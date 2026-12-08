@@ -37,7 +37,7 @@ body {
 }
 
 .slide::after {
-  content: "NER italiano · prompting vs fine-tuning";
+  content: "Italian NER · prompting vs fine-tuning";
   position: absolute;
   left: 72px; bottom: 24px;
   font-size: 14px;

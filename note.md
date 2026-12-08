@@ -275,3 +275,12 @@ Deadline confermate: relazione entro il **10 dicembre**, appello **17 dicembre**
 - Rimaste fuori come slide autonome: le barre (ridondanti con la tabella) e "Quanto costa?" (un solo punto, ora in una riga)
 - Nuovi stili compatti in `slide/stile_slide.css` (`.compatta`, `.kpi.verticale`) e figure ridimensionate per evitare tagli da `overflow: hidden`; verificato ogni fotogramma
 - `slide/note_orali.md` riscritto: 15 voci, ~15 minuti di parlato, tetto 20, percorso ridotto da 10 minuti aggiornato alla nuova numerazione
+
+## 8 dicembre (inglese)
+
+- **Relazione e slide tradotte in inglese**, come richiesto. La traduzione parte dalla versione corretta del branch `correzioni-revisione` (Tabella 2 con XLM-R, Tabella 5 rifatta, figure 1–3 nell'ordine di apparizione, citazione Conneau, costi in tempo di run, nota sulla frase id 722), **senza fare merge**: il branch resta separato e intatto
+- **Figure rigenerate in inglese** (`figura_curva.py`, `figura_encoder.py`, `figura_errori.py`): etichette di assi, legende e tick tradotti; i numeri non cambiano
+- Aggiornati `src/compila_relazione.py` (titolo dell'indice "Contents", `lang="en"`) e le intestazioni di `report/stile.css` e `slide/stile_slide.css`
+- `slide/note_orali.md` riscritto in inglese, 15 voci, ~15 minuti di parlato, tetto 20
+- Il prompt in Appendice A resta in italiano: è il testo realmente inviato ai modelli, tradurlo avrebbe falsato la riproducibilità. Anche i nomi delle entità citate restano in italiano
+- **Commit locale senza push** (su richiesta: niente push senza autorizzazione)

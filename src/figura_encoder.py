@@ -22,10 +22,10 @@ from bio import ETICHETTE, entita_da_tag
 DATI = "data/test_subset.jsonl"
 N = 500
 GRUPPI = [
-    ("BERT italiano\n(dbmdz, 3 seed)", [f"outputs/test_ft_n88400_s{s}.jsonl" for s in range(3)]),
-    ("XLM-RoBERTa\n(xlm-roberta-base, 2 seed)", [f"outputs/test_ft_xlmr_s{s}.jsonl" for s in range(2)]),
+    ("Italian BERT\n(dbmdz, 3 seeds)", [f"outputs/test_ft_n88400_s{s}.jsonl" for s in range(3)]),
+    ("XLM-RoBERTa\n(xlm-roberta-base, 2 seeds)", [f"outputs/test_ft_xlmr_s{s}.jsonl" for s in range(2)]),
 ]
-RIFERIMENTO = ("nickprock 0,967", 0.967)
+RIFERIMENTO = ("nickprock 0.967", 0.967)
 
 dati = {}
 for riga in open(DATI):
@@ -82,7 +82,7 @@ ax.annotate(RIFERIMENTO[0], (-0.52, RIFERIMENTO[1] + 0.0008), ha="left",
 
 ax.set_xticks(range(len(GRUPPI)))
 ax.set_xticklabels([nome for nome, _ in GRUPPI], fontsize=9)
-ax.set_ylabel("F1 entità (match esatto, test 500)")
+ax.set_ylabel("Entity F1 (exact match, test 500)")
 ax.set_ylim(0.930, 0.980)
 ax.set_xlim(-0.55, 1.45)
 ax.grid(axis="y", alpha=0.25, linewidth=0.6)

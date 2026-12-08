@@ -51,10 +51,10 @@ def main():
 
     css = (SLIDE / "stile_slide.css").read_text(encoding="utf-8")
     documento = f"""<!doctype html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Prompting vs fine-tuning per il NER in italiano</title>
+<title>Named Entity Recognition in Italian: prompting vs fine-tuning</title>
 <style>
 {css}
 </style>

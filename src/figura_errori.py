@@ -27,12 +27,12 @@ SISTEMI = [
 ]
 
 CATEGORIE = [
-    ("corretta", "corretta", "#2f855a"),
-    ("tipo_sbagliato", "tipo", "#ecc94b"),
-    ("confini_sbagliati", "confini", "#ed8936"),
-    ("confini_e_tipo_sbagliati", "confini+tipo", "#c05621"),
-    ("in_piu_non_nel_gold", "in più", "#9b2c2c"),
-    ("mancante", "mancante", "#e53e3e"),
+    ("corretta", "correct", "#2f855a"),
+    ("tipo_sbagliato", "type", "#ecc94b"),
+    ("confini_sbagliati", "boundaries", "#ed8936"),
+    ("confini_e_tipo_sbagliati", "boundaries+type", "#c05621"),
+    ("in_piu_non_nel_gold", "spurious", "#9b2c2c"),
+    ("mancante", "missing", "#e53e3e"),
 ]
 
 dati = {}
@@ -93,7 +93,7 @@ for chiave, etichetta, colore in CATEGORIE:
     sinistra = [s + v for s, v in zip(sinistra, valori)]
 
 ax.set_xlim(0, 100)
-ax.set_xlabel("Percentuale delle voci classificate")
+ax.set_xlabel("Percentage of classified items")
 ax.invert_yaxis()
 ax.grid(axis="x", alpha=0.25, linewidth=0.6)
 ax.set_axisbelow(True)

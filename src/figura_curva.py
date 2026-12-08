@@ -19,7 +19,7 @@ from matplotlib.ticker import FixedLocator, FixedFormatter
 
 # Riferimenti sul test da 500 frasi (match esatto), vedi note.md
 RIFERIMENTI = [
-    ("nickprock (supervisionato)", 0.967, "#2b6cb0", "--"),
+    ("nickprock (supervised)", 0.967, "#2b6cb0", "--"),
     ("Gemini few-shot", 0.912, "#b7791f", ":"),
     ("Gemini zero-shot", 0.903, "#975a16", ":"),
 ]
@@ -34,7 +34,7 @@ with open("risultati/griglia_riassunto.csv") as f:
 fig, ax = plt.subplots(figsize=(6.6, 4.4))
 ax.errorbar(taglie, medie, yerr=dev, marker="o", color="#c53030",
             capsize=3, linewidth=1.8, markersize=5.5,
-            label="BERT italiano fine-tuned (media ± ds, 3 seed)")
+            label="Italian BERT fine-tuned (mean ± sd, 3 seeds)")
 
 for nome, valore, colore, stile in RIFERIMENTI:
     ax.axhline(valore, color=colore, linestyle=stile, linewidth=1.1, label=nome)
@@ -57,8 +57,8 @@ ax.xaxis.set_major_formatter(
     FixedFormatter(["500", "1k", "2k", "5k", "10k", "20k", "44k", "88,4k"]))
 ax.set_xlim(430, 105000)
 
-ax.set_xlabel("Frasi di training (scala logaritmica)")
-ax.set_ylabel("F1 entità (match esatto, test 500)")
+ax.set_xlabel("Training sentences (logarithmic scale)")
+ax.set_ylabel("Entity F1 (exact match, test 500)")
 ax.set_ylim(0.53, 1.00)
 ax.grid(alpha=0.25, linewidth=0.6)
 ax.legend(fontsize=7.5, loc="lower right", frameon=False)

@@ -8,7 +8,7 @@
     color: #555;
   }
   @top-right {
-    content: "Prompting vs fine-tuning per il NER in italiano";
+    content: "Prompting vs fine-tuning for Italian NER";
     font-family: "Liberation Sans", sans-serif;
     font-size: 7.5pt;
     color: #888;
