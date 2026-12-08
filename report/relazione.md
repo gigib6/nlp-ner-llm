@@ -52,7 +52,7 @@ The main contributions are five.
 - A **learning curve** measuring F1 as the training set grows, from 500 to 88,400 sentences, with three seeds per size and nested subsets.
 - An **automatic and reproducible error analysis**: error categories, type confusions, entities shared and not shared between systems, with an explicit discussion of annotation noise.
 
-Section 2 describes the data, Section 3 the systems and the method, Section 4 the metrics, Section 5 the results, Section 6 the error analysis, Section 7 discusses results and limitations, Section 8 concludes and Section 9 describes reproducibility.
+Section 2 describes the data, Section 3 the systems and the method, Section 4 the metrics, Section 5 the results, Section 6 the error analysis, Section 7 discusses results and limitations and Section 8 concludes.
 
 # 2. Data
 
@@ -204,13 +204,13 @@ With seven systems one can make twenty-one pairwise comparisons; reporting many 
 
 <p class="didascalia"><b>Table 3.</b> Results on the 500-sentence benchmark (exact match). 95% bootstrap CI with 2,000 paired resamples. The benchmark contains only sentences with at least one entity, so precision is optimistic with respect to unrestricted text.</p>
 
-The fine-tuned model reaches F1 **0.970** (mean of three seeds: 0.972, 0.967 and 0.970), against 0.967 for `nickprock`, 0.912 for few-shot and 0.903 for zero-shot. The difference with respect to `nickprock` is **+0.2 points** with interval [−0.3; +0.8]: it is not significant, and the two systems should be considered on a par. The difference with respect to prompting is instead large and significant: **+6.6 points** on Gemini zero-shot [+4.8; +8.5] and **+5.7** on few-shot [+4.0; +7.4]. With respect to `osiria`, trained on different data, the gap is **+9.3 points** [+7.3; +11.8].
+The fine-tuned model reaches F1 **0.970** (mean of three seeds), against 0.967 for `nickprock`, 0.912 for few-shot and 0.903 for zero-shot. The difference with respect to `nickprock` is **+0.2 points** with interval [−0.3; +0.8]: it is not significant, and the two systems should be considered on a par. The difference with respect to prompting is instead large and significant: **+6.6 points** on Gemini zero-shot [+4.8; +8.5] and **+5.7** on few-shot [+4.0; +7.4]. With respect to `osiria`, trained on different data, the gap is **+9.3 points** [+7.3; +11.8].
 
 The interesting fact is not only the absolute value, but the fact that the gap shrinks considerably when MISC is removed: **+3.6** points on zero-shot [+2.2; +5.0], **+3.0** on few-shot [+1.6; +4.4] and **+0.3** on `nickprock` [−0.1; +0.9]. Half of the advantage of fine-tuning therefore lies in the "other" type, where the prompt has no stable operational definition and the few-shot example is not enough.
 
 The two public models differ from each other by 9.1 points ([+7.0; +11.5]): fine-tuning alone does not determine the result. What counts is which data and which conventions the model has seen. Gemini is 2.7 points above `osiria` (zero-shot, [+0.3; +5.2]) and 3.6 (few-shot, [+1.4; +6.0]) with exact match, but with partial match `osiria` reaches 0.926, on a par with Gemini zero-shot (0.925); this difference was not tested with the bootstrap.
 
-The three seeds on the full size give 0.9719, 0.9669 and 0.9698, that is **0.9695 ± 0.0025**: initialisation variability is small compared with the measured gaps and does not call any of them into question. It remains distinct from the uncertainty over sentences, however: the intervals in Table 3 cover the sampling of the 500 sentences, not the choice of seed. For this reason the row of our model reports the mean over seeds and a bootstrap interval computed on the mean itself, while the standard deviation between seeds is declared separately. Variability is concentrated on MISC (sd 0.011, over 120 entities) and on ORG (sd 0.004); on PER and LOC it does not exceed 0.002. The "other" type is therefore also the least stable to train, consistent with its definition by exclusion.
+The three seeds on the full size give 0.9719, 0.9669 and 0.9698, that is **0.9695 ± 0.0025**: initialisation variability is small compared with the measured gaps and does not call any of them into question. As explained in Section 4.2, it is kept distinct from the uncertainty over sentences: the row of our model reports a bootstrap interval computed on the mean over seeds. Variability is concentrated on MISC (sd 0.011, over 120 entities) and on ORG (sd 0.004); on PER and LOC it does not exceed 0.002. The "other" type is therefore also the least stable to train, consistent with its definition by exclusion.
 
 ## 5.2 Comparison on the same 300 sentences
 
@@ -256,7 +256,7 @@ PER is almost solved by all systems (F1 between 0.96 and 0.99). The gap between 
 
 The difference lies in MISC: among the LLMs the precision on MISC is about 0.44–0.60 (0.559 for Gemini zero-shot on the 500 sentences, with recall 0.738), that is, the LLMs assign MISC much more often than the gold. `osiria` has recall 0.909 but precision 0.642 on ORG: even a supervised model, if trained on different conventions, gets the type wrong in the same way.
 
-The mean by type hides a different variability: on PER, LOC and ORG the three seeds vary by 0.002–0.004, on MISC by 0.011. On MISC the gap with respect to Gemini (about 25 points) remains an order of magnitude larger than the variability between seeds.
+MISC is also the type on which the seeds vary most (0.011, Section 5.1), but the gap with respect to Gemini (about 25 points) remains an order of magnitude larger.
 
 ## 5.5 Learning curve
 
@@ -396,7 +396,7 @@ Every predicted entity (after alignment) is compared with the gold and classifie
 <figcaption><b>Figure 3.</b> Percentage composition of the classified items per system. The green part is the share of correct entities; the other components are the error categories. Prompting systems produce many more spurious entities and many more type errors; our model and <code>nickprock</code> have a nearly identical profile, while <code>osiria</code> approaches the prompting systems in the number of spurious entities.</figcaption>
 </figure>
 
-The profile of our model is almost superimposed on that of `nickprock`: same quantities, same categories. This is strong evidence that the two models learned the same conventions of the gold. The residual errors are few and concentrated in ambiguous cases: "Regan" and "RAM" annotated as MISC but predicted as PER or ORG, "Sky" as ORG instead of MISC, and some debatable boundaries ("Port-Cros ?" with the question mark included, "Maine e Loira" instead of "Maine").
+The profile of our model is almost superimposed on that of `nickprock`: same quantities, same categories. This is strong evidence that the two models learned the same conventions of the gold. The residual errors are few and concentrated in ambiguous cases: "Regan" and "RAM" annotated as MISC but predicted as PER or ORG, "Sky" as ORG instead of MISC, and some debatable boundaries (Section 6.3).
 
 The most frequent type confusions are: for Gemini zero-shot LOC predicted as MISC (13 cases), LOC as ORG (8), MISC as ORG (5) and PER as MISC (3); for Gemini few-shot LOC as MISC (11), MISC as ORG (7) and LOC as ORG (6); for Groq LOC as MISC (13), LOC as ORG (4), MISC as PER (3) and MISC as ORG (3); for `osiria` LOC as MISC (9) and ORG as MISC (5); for `nickprock` the cases are few (12 in total), with MISC confused with ORG (3) and with PER (2). Except for `nickprock`, the most frequent type error is a gold location predicted as MISC.
 
@@ -422,7 +422,7 @@ On the development set with Gemini zero-shot we also observed cases linked to th
 
 Our model makes few mistakes, and some of the errors are artefacts of token classification: "Port-Cros ?" and "Maine e" (the location tag extends to punctuation and to a conjunction), "Ray-Ban Aviator" against the gold "Ray-Ban". An LLM does not make errors of this kind: its errors are semantic (wrong type or unrequested entities). In some cases the model is **more complete than the gold**: for "Lo squalo (Jaws)" it predicts the whole title while the gold annotates only "Lo"; for "Crist di Cynewulf" it predicts the whole expression while the gold annotates only "Crist". These cases are counted as boundary errors, but they are probably gold errors.
 
-`nickprock` has a nearly identical profile: 979 correct, 12 type errors, 9 boundary errors, 7 spurious entities. The difference with our model (980–984 correct across the three seeds) is one to five entities out of 1,014, compatible with the statistical parity measured with the bootstrap. This is an indication that the advantage of fine-tuning does not depend on a particular training recipe, but on having seen data with the same conventions.
+As Table 10 shows, `nickprock` makes the same errors in the same quantities, one to five correct entities fewer than our three seeds. This is an indication that the advantage of fine-tuning does not depend on a particular training recipe, but on having seen data with the same conventions.
 
 `osiria` produces 60 spurious entities (among them common nouns such as "partito", "repubblica", "elezioni", labelled ORG or MISC) and 51 boundary errors: "isola di Zanzibar" and "fiume Tago" where the gold has only the name, but also truncated entities ("National Guard of the" instead of "National Guard of the United States", "Il gabinetto del dottor" instead of "Il gabinetto del dottor Caligari"). We hypothesise that this depends on different annotation conventions in its training data, but we have not seen those data; the fact that with partial match `osiria` reaches 0.926 (against 0.877 with exact match) is consistent with this hypothesis.
 
@@ -475,7 +475,7 @@ These mechanisms also explain **when prompting is preferable**. If there are no 
 
 Three choices strengthen internal validity. The prompts were developed only on the dev set and frozen before the test; the checkpoint is chosen on validation only; evaluation uses the same function for all systems. The paired bootstrap accounts for sentence variability and comparisons are made on the same 500 sentences, with Groq's 300 sentences as a random prefix of the same 500.
 
-Three problems remain. The first is that the test set contains only sentences with at least one entity, so precision is optimistic and does not measure hallucinations on text without entities. The second is that the prompts were written by a single person: Section 5.7 measures the sensitivity to formulation, but its variants were written by us as well and do not cover the space of possible formulations. The third is that multiple comparisons are not formally corrected.
+The problems that remain (a test set without sentences free of entities, prompts written by us, multiple comparisons not corrected) are listed in Section 7.5.
 
 ## 7.4 External validity
 
@@ -489,65 +489,26 @@ A second limitation is language and domain: the results hold for encyclopaedic I
 - **`nickprock`**: model card inconsistent with the labels, uncertain training data, possible overlap with the test set that cannot be verified, mapping to four types chosen by us.
 - **A single sample of few-shot examples** and a single run per configuration: temperature 0 does not guarantee identical results across runs.
 - **Confidence intervals** only on sentence variability; pairwise comparisons are many and not corrected for multiple testing.
-- **No sentence without entities** in the benchmark: we do not measure the tendency to invent entities where there are none.
+- **No sentence without entities** in the benchmark: precision is optimistic and we do not measure the tendency to invent entities where there are none.
 - **Silver and inconsistent gold**: F1 with exact match has a ceiling below 1 (≈0.993). We did not manually classify a sample of errors, so we cannot say how many apparent errors are gold errors: agreement between systems is an indirect indicator.
 - **Alignment rules** (discarding overlapping and absent entities, second attempt ignoring case) slightly favour the LLMs.
 - **Small dev set** (50 sentences): not enough to choose between prompts.
 - **Free models and quotas** change over time: the results refer to November 2026.
-- **Fine-tuning**: a single hyperparameter configuration, chosen before seeing the test set and not optimised with a grid. The curve uses the same hyperparameters for all sizes: this is the right choice for comparing sizes, but it penalises small sizes, which would probably require a different learning rate or number of epochs. The three seeds measure initialisation variability, not configuration variability.
-- **Pretraining on Wikipedia**: the overlap with WikiNEuRal cannot be verified and cannot be removed with the available data.
-- **Learning curve**: fixed hyperparameters for all sizes; no tuning per size; 3 seeds measure initialisation variability, not configuration variability.
-- **Prompt robustness**: only 300 sentences (not 500) because of quota limits; only 3 zero-shot paraphrases; only Gemini and Groq; variance estimated on a small sample.
+- **Fine-tuning and learning curve**: a single hyperparameter configuration, chosen before seeing the test set and not optimised with a grid, and the same for all sizes of the curve, which penalises the small ones (Section 5.5). The three seeds measure initialisation variability, not configuration variability.
+- **Prompt robustness**: variants written by us, like the original prompt; only 300 sentences (not 500) because of quota limits; only 3 zero-shot paraphrases; only Gemini and Groq; variance estimated on a small sample.
 - **Second encoder**: only XLM-RoBERTa tested (2 seeds), with the protocol of the Italian BERT and without specific tuning (validation still rising at the last epoch); other Italian encoders (UmBERTo, GilBERTo, Italian ELECTRA) were not tested.
 
 # 8. Conclusions
 
-On Italian NER, LLMs guided only by a prompt reach F1 around 0.87–0.91 with exact match (0.92–0.95 without MISC), a result close to that of a BERT model fine-tuned without affinity to the test set (0.877) but below an in-domain fine-tuned model (0.970). Examples in the prompt give a modest gain and depend on the model. The greatest uncertainty concerns the MISC category and annotation conventions: partial match and the shared-error analysis show that part of the gaps is not model quality.
+On Italian NER, an Italian BERT fine-tuned in-domain (0.970) beats LLMs guided only by a prompt (0.87–0.91) by 5.7–6.6 points over Gemini, and matches the best public model (`nickprock`, 0.967) with a documented training procedure. Section 7.1 answers the research questions one by one; the work can be summarised in three results and one robustness check.
 
-The fine-tuned model matches a public model of the same encoder (`nickprock`, 0.967) with a documented training procedure and no exact overlap with the test set. The error analysis shows nearly identical profiles: same categories, same quantities, same ambiguous cases. Gold noise limits the achievable ceiling to about 0.993 and explains part of the residual errors, but not all of them: the entities that no system finds remain 12 out of 1,014 even including the second encoder.
+The gap is mostly a matter of annotation conventions, not of knowledge: it halves without MISC, the two families make different errors, and gold noise (a ceiling of about 0.993, 12 entities out of 1,014 found by no system) explains only a small part of it.
 
-The learning curve shows that fine-tuning beats prompting already with about 3,000–4,000 sentences and saturates beyond 44,000: the whole dataset is not necessary to reach the plateau.
+The supervised advantage is cheap in data but depends partly on the encoder: 3,000–4,000 annotated sentences are enough to beat prompting and the curve saturates beyond 44,000, while XLM-RoBERTa, with the same protocol, obtains 0.952, still 4.0 points above Gemini few-shot but 1.7 below the Italian BERT.
 
-The second encoder confirms the sign but reduces the margin: XLM-RoBERTa, with the same protocol, obtains 0.952, still 4.0 points above Gemini few-shot but 1.7 below the Italian BERT. Part of the advantage therefore depends on the encoder and on its tuning, not only on the paradigm.
-
-The prompt-robustness study shows that formulation moves the result by up to 3.9 points on Groq, more than the interval of a single run would suggest, but that no variant comes close to fine-tuning: the best formulation still loses 7 to 9 points.
+The robustness check on the prompts shows that formulation moves the result by up to 3.9 points on Groq, more than the interval of a single run would suggest, but that no variant comes close to fine-tuning: the best formulation still loses 7 to 9 points.
 
 In practice, an LLM is a solution without training and without annotated data, but it costs more tokens and time than a modest-sized BERT running on CPU; the choice depends on how much annotation conventions are controlled and on how much data and resources are available. The work leaves three developments: extending the prompt-robustness study to more paraphrases and to few-shot, to separate model quality from formulation quality; the specific optimisation of XLM-RoBERTa, which with the Italian BERT protocol did not saturate and might recover part of the gap; evaluation on domains other than Wikipedia, where the advantage of pre-training on the same source is no longer a confounding factor.
-
-# 9. Reproducibility
-
-The main scripts are: `crea_sottoinsieme.py`, `crea_dev.py` and `crea_esempi.py` (data and seeds), `esegui.py` (LLM calls, with resume after interruptions), `esegui_hf.py` (fine-tuned models), `allinea.py` (from textual output to tags), `valutazione.py`, `valuta_run.py`, `match_parziale.py`, `bootstrap.py` and `bootstrap_multiseed.py`, `analisi_errori.py` and `errori_condivisi.py`. For fine-tuning: `addestra_ft.py` (one run), `griglia_ft.sh` (learning grid), `secondo_encoder.sh` (XLM-RoBERTa), `riassumi_griglia.py` and `riassumi_seed.py` (aggregation), `figura_curva.py`, `figura_encoder.py` and `figura_errori.py` (figures).
-
-All seeds are fixed (42 for the test set, 7 for development, 11 for the examples, 0 for the bootstrap, 123 for fine-tuning validation, 0–2 for the training seeds). API keys are not in the repository: every user uses their own. Outputs are in `outputs/` in JSONL format, with one record per sentence containing the identifier, the model, the raw answer and the predicted tags. Metrics are recomputed from the JSONL files with the evaluation scripts, without manual steps.
-
-The main commands are the following.
-
-<pre><code># fine-tuning (one run)
-.venv/bin/python src/addestra_ft.py --n_train 0 --n_val 2000 \
-    --epoche 4 --lr 3e-5 --batch 32 --seed 0 --out modelli/ft_s0
-
-# predictions and metrics on the benchmark
-.venv/bin/python src/esegui_hf.py --modello modelli/ft_s0 \
-    --dati data/test_subset.jsonl --n 500 --out outputs/test_ft_s0.jsonl
-.venv/bin/python src/valuta_run.py outputs/test_ft_s0.jsonl
-
-# paired bootstrap comparison
-.venv/bin/python src/bootstrap.py outputs/test_ft_s0.jsonl \
-    outputs/test_fine_tuned_nickprock.jsonl --n 500 --b 2000
-
-# learning curve (3 seeds, nested subsets)
-bash src/griglia_ft.sh 4
-.venv/bin/python src/riassumi_griglia.py
-.venv/bin/python src/figura_curva.py
-
-# second encoder (XLM-RoBERTa, 2 seeds, full size)
-bash src/secondo_encoder.sh
-.venv/bin/python src/figura_encoder.py
-
-# report compilation
-.venv/bin/python src/compila_relazione.py</code></pre>
-
-Versions used: Python 3.15, PyTorch 2.15.0+cu132, Transformers 5.19.0, seqeval, datasets. Hardware: RTX 4060 Laptop with 8 GB, driver 615.78.08. Free-tier limits and model names refer to November 2026.
 
 # Appendix A. Zero-shot prompt
 

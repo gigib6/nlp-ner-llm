@@ -135,7 +135,16 @@ python src/esegui.py --provider groq --modello openai/gpt-oss-120b \
 ```
 
 `esegui.py` salva una riga per frase e, se viene interrotto, riprende da dove si era fermato rilanciando lo stesso comando.
-I prompt sono in `src/prompts.py` (`zero_shot` e `few_shot`); le varianti della Sezione 5.7 vanno aggiunte lì prendendo i testi da `src/prompt_variants.json`. I limiti dei livelli gratuiti e i nomi dei modelli si riferiscono a novembre 2026 e possono cambiare.
+I prompt sono in `src/prompts.py`: `zero_shot` e `few_shot`, più le varianti della Sezione 5.7 (`zs_parafrasi1`–`3`, `zs_pretty`, `fs_pretty`, `fs_ordine2`), costruite dai testi di `src/prompt_variants.json`. I limiti dei livelli gratuiti e i nomi dei modelli si riferiscono a novembre 2026 e possono cambiare.
+
+### Varianti di prompt (Sezione 5.7)
+
+```bash
+# tutte le varianti sulle prime 300 frasi, in background, con ripresa automatica (log in logs_varianti/)
+setsid nohup bash src/esegui_varianti.sh > /dev/null 2>&1 &
+# F1, confronti con il prompt base, risultati/varianti.csv, Tabella 8 e tabella della slide
+python src/riassumi_varianti.py --aggiorna_relazione --aggiorna_slide
+```
 
 ## Addestrare i modelli
 
@@ -179,7 +188,7 @@ python src/crea_esempi.py         # src/esempi_few_shot.json
 python src/controlla_contaminazione.py   # nessuna frase del test in train_it o val_it (Sezione 2.3)
 ```
 
-I tre script richiedono la connessione a Hugging Face e non sono necessari per riprodurre i risultati, perché i file generati sono già nel repository.
+Gli script di creazione dei dati richiedono la connessione a Hugging Face e non sono necessari per riprodurre i risultati, perché i file generati sono già nel repository.
 
 ## Ricompilare la relazione
 
