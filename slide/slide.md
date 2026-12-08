@@ -174,7 +174,7 @@ First **300 sentences**, same models, T = 0: **paraphrases**, **indented JSON**,
 </tbody>
 </table>
 
-- yardsticks on the same sentences: BERT seed sd **0.005** · gap from the best prompt **0.067**
+- yardsticks on the same sentences: BERT seeds max − min **0.010** · gap from the best prompt **0.067**
 - max − min: Groq **0.039** (minimal prompt **−2.2**, paraphrase 2 **+1.7**) · Gemini **0.015**
 - a poor prompt costs up to 2 points, the best gains ≤ 1.7: BERT stays **≥ 7 points** ahead
 
