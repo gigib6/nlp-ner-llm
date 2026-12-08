@@ -9,6 +9,7 @@ Uso:
 """
 
 import json
+import os
 from pathlib import Path
 
 import matplotlib
@@ -22,10 +23,11 @@ from bio import ETICHETTE, entita_da_tag
 DATI = "data/test_subset.jsonl"
 N = 500
 GRUPPI = [
-    ("BERT italiano\n(dbmdz, 3 seed)", [f"outputs/test_ft_n88400_s{s}.jsonl" for s in range(3)]),
-    ("XLM-RoBERTa\n(xlm-roberta-base, 2 seed)", [f"outputs/test_ft_xlmr_s{s}.jsonl" for s in range(2)]),
+    ("Italian BERT\n(dbmdz, 3 seeds)", [f"outputs/test_ft_n88400_s{s}.jsonl" for s in range(3)]),
+    ("XLM-RoBERTa\n(xlm-roberta-base, 2 seeds)", [f"outputs/test_ft_xlmr_s{s}.jsonl" for s in range(2)]),
 ]
-RIFERIMENTO = ("nickprock 0,967", 0.967)
+RIFERIMENTO = ("nickprock 0.967", 0.967)
+UNIBO = os.environ.get("FIG_UNIBO") == "1"
 
 dati = {}
 for riga in open(DATI):
@@ -62,7 +64,7 @@ def media_ds(v):
 
 
 fig, ax = plt.subplots(figsize=(5.6, 3.8))
-colori = ["#c53030", "#2b6cb0"]
+colori = ["#bb2e29", "#53565a"] if UNIBO else ["#c53030", "#2b6cb0"]
 for pos, ((nome, files), colore) in enumerate(zip(GRUPPI, colori)):
     valori = [f1_esatto(f) for f in files]
     m, ds = media_ds(valori)
@@ -76,20 +78,21 @@ for pos, ((nome, files), colore) in enumerate(zip(GRUPPI, colori)):
         ax.annotate(f"{v:.3f}", (pos + 0.06, v), ha="left", va="center",
                     fontsize=7.5, color=colore)
 
-ax.axhline(RIFERIMENTO[1], color="#4a5568", linestyle="--", linewidth=1.0)
+ax.axhline(RIFERIMENTO[1], color="#53565a" if UNIBO else "#4a5568", linestyle="--", linewidth=1.0)
 ax.annotate(RIFERIMENTO[0], (-0.52, RIFERIMENTO[1] + 0.0008), ha="left",
-            va="bottom", fontsize=7.5, color="#4a5568")
+            va="bottom", fontsize=7.5, color="#53565a" if UNIBO else "#4a5568")
 
 ax.set_xticks(range(len(GRUPPI)))
 ax.set_xticklabels([nome for nome, _ in GRUPPI], fontsize=9)
-ax.set_ylabel("F1 entità (match esatto, test 500)")
+ax.set_ylabel("Entity F1 (exact match, test 500)")
 ax.set_ylim(0.930, 0.980)
 ax.set_xlim(-0.55, 1.45)
 ax.grid(axis="y", alpha=0.25, linewidth=0.6)
 ax.set_axisbelow(True)
 fig.tight_layout()
 
-Path("report").mkdir(exist_ok=True)
+uscita = Path("slide") if UNIBO else Path("report")
+uscita.mkdir(exist_ok=True)
 for ext in ("pdf", "png"):
-    fig.savefig(f"report/figura_encoder.{ext}", dpi=200)
-print("Scritto report/figura_encoder.pdf/.png")
+    fig.savefig(uscita / f"figura_encoder.{ext}", dpi=200)
+print(f"Scritto {uscita}/figura_encoder.pdf/.png")

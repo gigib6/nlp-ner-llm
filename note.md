@@ -268,3 +268,36 @@ Deadline confermate: relazione entro il **10 dicembre**, appello **17 dicembre**
 - **Scelte grafiche**: stesso blu della relazione (#2b6cb0), tabelle leggibili, barre orizzontali con asse troncato 0,85–1,00 dichiarato in nota, figure riprese da `report/`. Le slide non contengono la §5.7, ancora senza risultati
 - **Note per l'orale** in `slide/note_orali.md`: tempi per slide (~15–17 min), cosa dire, domande probabili con risposta breve, percorso ridotto da 10 minuti
 - **README aggiornato** con la cartella `slide/` e il comando di compilazione
+
+## 8 dicembre
+
+- **Deck ridotto da 22 a 15 slide** per stare sotto i 20 minuti: assorbite le barre dentro "Risultati principali"; "senza MISC" e "per tipo" in un'unica slide; curva e tre regimi in un'unica slide; i tre lucidi su XLM-R in uno; errori e entità condivise in uno; costi spostati in una riga di "Perché vince il fine-tuning"
+- Rimaste fuori come slide autonome: le barre (ridondanti con la tabella) e "Quanto costa?" (un solo punto, ora in una riga)
+- Nuovi stili compatti in `slide/stile_slide.css` (`.compatta`, `.kpi.verticale`) e figure ridimensionate per evitare tagli da `overflow: hidden`; verificato ogni fotogramma
+- `slide/note_orali.md` riscritto: 15 voci, ~15 minuti di parlato, tetto 20, percorso ridotto da 10 minuti aggiornato alla nuova numerazione
+
+## 8 dicembre (inglese)
+
+- **Relazione e slide tradotte in inglese**, come richiesto. La traduzione parte dalla versione corretta del branch `correzioni-revisione` (Tabella 2 con XLM-R, Tabella 5 rifatta, figure 1–3 nell'ordine di apparizione, citazione Conneau, costi in tempo di run, nota sulla frase id 722), **senza fare merge**: il branch resta separato e intatto
+- **Figure rigenerate in inglese** (`figura_curva.py`, `figura_encoder.py`, `figura_errori.py`): etichette di assi, legende e tick tradotti; i numeri non cambiano
+- Aggiornati `src/compila_relazione.py` (titolo dell'indice "Contents", `lang="en"`) e le intestazioni di `report/stile.css` e `slide/stile_slide.css`
+- `slide/note_orali.md` riscritto in inglese, 15 voci, ~15 minuti di parlato, tetto 20
+- Il prompt in Appendice A resta in italiano: è il testo realmente inviato ai modelli, tradurlo avrebbe falsato la riproducibilità. Anche i nomi delle entità citate restano in italiano
+- **Commit locale senza push** (su richiesta: niente push senza autorizzazione)
+
+## 8 dicembre (inglese, §5.7 di Simone)
+
+- Nel frattempo `origin/correzioni-revisione` è avanzato a `a93223a`: la §5.7 non è più un segnaposto, contiene le varianti reali (parafrasi, JSON indentato, ordine degli esempi, ripetizione), la Tabella 8 compilata e due paragrafi su allineatore e limiti. Il branch **non è stato unito**: il contenuto è stato ripreso e tradotto a mano su `master`
+- **Relazione inglese aggiornata alla §5.7 nuova** (25 pagine): testo tradotto, Tabella 8 con i valori reali (Groq zero-shot 0,844–0,883, dispersione 0,039; Gemini 0,015), paragrafi su entità assenti/sovrapposte e sui limiti. Verificato che i numeri coincidano uno a uno con la versione italiana
+- Resta un segnaposto dichiarato in inglese: **[TO BE COMPLETED …]** per la parafrasi 3 di Gemini e la ripetizione del base, ancora in corso sul branch (stop il 9 dicembre alle 18:00)
+- Corrette due frasi che erano diventate incoerenti col nuovo contenuto: la §7.3 non dice più che lo studio di robustezza «non c'è ancora», e la conclusione aggiorna i tre sviluppi futuri
+- **Slide**: aggiunta la slide "Does the gap depend on the prompt?" (dopo il few-shot) e **rimossa l'ultima slide di chiusura con "Questions?"** su richiesta esplicita; il deck resta a **15 slide**, ~15–16 minuti di parlato
+- `slide/note_orali.md` aggiornato alla nuova numerazione (15 slide, senza chiusura) e arricchito con le domande sulla robustezza dei prompt
+- **Commit solo locale, nessun push** (regola: mai push senza autorizzazione)
+
+## 8 dicembre (palette Unibo)
+
+- Slide passate al **rosso istituzionale Alma Mater Studiorum** (Pantone 1805 C, `#BB2E29`) come colore primario, con il grigio Cool Gray 11 (`#53565A`); copertina e sfondi scuri in bordeaux profondo (`#6E1613`)
+- Font passato a **Carlito**, equivalente libero di Calibri, tra i caratteri indicati dal manuale di identità di Ateneo; verificato che nessuna slide vada in overflow
+- Figure delle slide rigenerate nella stessa palette con `FIG_UNIBO=1` (`figura_curva.py`, `figura_encoder.py`, `figura_errori.py`) e salvate in `slide/`; **le figure della relazione restano blu e non cambiano**
+- Nessun push

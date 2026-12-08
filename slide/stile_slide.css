@@ -1,4 +1,6 @@
-/* Stile delle slide: 16:9, 1280x720 px (WeasyPrint, 96 dpi). */
+/* Stile delle slide: 16:9, 1280x720 px (WeasyPrint, 96 dpi).
+   Palette Alma Mater Studiorum - Università di Bologna:
+   rosso istituzionale Pantone 1805 C #BB2E29, grigio Cool Gray 11 #53565A. */
 
 @page {
   size: 1280px 720px;
@@ -10,8 +12,8 @@
 html, body { margin: 0; padding: 0; }
 
 body {
-  font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
-  color: #1a202c;
+  font-family: "Carlito", "Liberation Sans", "DejaVu Sans", sans-serif;
+  color: #2b2b2b;
   font-size: 21px;
   line-height: 1.36;
 }
@@ -33,22 +35,22 @@ body {
   position: absolute;
   top: 0; left: 0;
   width: 100%; height: 6px;
-  background: #2b6cb0;
+  background: #bb2e29;
 }
 
 .slide::after {
-  content: "NER italiano · prompting vs fine-tuning";
+  content: "Italian NER · prompting vs fine-tuning";
   position: absolute;
   left: 72px; bottom: 24px;
   font-size: 14px;
-  color: #cbd5e0;
+  color: #a7a9ac;
 }
 
 .numero {
   position: absolute;
   right: 72px; bottom: 22px;
   font-size: 15px;
-  color: #a0aec0;
+  color: #8f9296;
 }
 
 /* ---------- titoli ---------- */
@@ -57,7 +59,7 @@ h2 {
   font-size: 38px;
   line-height: 1.15;
   font-weight: 700;
-  color: #1a365d;
+  color: #8c1d1a;
   margin: 0 0 24px;
 }
 
@@ -65,13 +67,13 @@ h2::after {
   content: "";
   display: block;
   width: 84px; height: 4px;
-  background: #2b6cb0;
+  background: #bb2e29;
   margin-top: 12px;
 }
 
 h3 {
   font-size: 22px;
-  color: #2b6cb0;
+  color: #bb2e29;
   margin: 0 0 8px;
 }
 
@@ -80,12 +82,13 @@ p { margin: 0 0 12px; }
 ul, ol { margin: 4px 0 12px 26px; padding: 0; }
 li { margin-bottom: 7px; }
 
-strong { color: #1a365d; }
+strong { color: #8c1d1a; }
 
 code {
   font-family: "DejaVu Sans Mono", monospace;
   font-size: 0.88em;
-  background: #edf2f7;
+  background: #f2f2f3;
+  color: #53565a;
   padding: 1px 6px;
   border-radius: 4px;
 }
@@ -99,21 +102,21 @@ table {
   font-size: 19px;
 }
 
-thead tr { border-top: 2px solid #1a365d; }
+thead tr { border-top: 2px solid #53565a; }
 th {
   text-align: left;
   padding: 9px 10px;
-  border-bottom: 2px solid #1a365d;
-  color: #2d3748;
+  border-bottom: 2px solid #53565a;
+  color: #53565a;
   font-size: 17px;
 }
 td {
   padding: 9px 10px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e4e5e7;
   vertical-align: middle;
 }
-tbody tr:last-child td { border-bottom: 2px solid #1a365d; }
-td strong { color: #2b6cb0; }
+tbody tr:last-child td { border-bottom: 2px solid #53565a; }
+td strong { color: #bb2e29; }
 
 /* ---------- due colonne ---------- */
 
@@ -134,24 +137,24 @@ table.due, table.tre {
 /* ---------- box ---------- */
 
 blockquote {
-  background: #ebf8ff;
-  border-left: 6px solid #2b6cb0;
+  background: #fbf0ef;
+  border-left: 6px solid #bb2e29;
   padding: 13px 20px;
   margin: 16px 0;
   font-size: 20px;
-  color: #2a4365;
+  color: #5a2b29;
 }
 blockquote p { margin: 0; }
 
 .nota {
   font-size: 15px;
-  color: #718096;
+  color: #6b6e72;
   margin-top: 4px;
 }
 
 .didascalia {
   font-size: 16px;
-  color: #4a5568;
+  color: #53565a;
   text-align: center;
   margin-top: 6px;
 }
@@ -171,26 +174,26 @@ figure { margin: 4px 0 0; text-align: center; }
   line-height: 1.38;
   margin: 0 0 14px;
   padding: 9px 0 9px 18px;
-  border-left: 5px solid #2b6cb0;
-  background: #f7fafc;
+  border-left: 5px solid #bb2e29;
+  background: #faf7f6;
 }
-.concl b { color: #1a365d; }
+.concl b { color: #8c1d1a; }
 
 /* ---------- chiusura ---------- */
 
 .slide.chiusura {
-  background: #1a365d;
+  background: #6e1613;
   color: #ffffff;
   padding: 108px 110px;
 }
-.slide.chiusura::before { height: 10px; background: #63b3ed; }
+.slide.chiusura::before { height: 10px; background: #e8c0bc; }
 .slide.chiusura::after { content: none; }
 
 .chiusura .etichetta {
   font-size: 17px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #bee3f8;
+  color: #e8c0bc;
 }
 .chiusura .frase {
   font-size: 33px;
@@ -208,7 +211,7 @@ figure { margin: 4px 0 0; text-align: center; }
   content: "";
   display: block;
   width: 84px; height: 5px;
-  background: #63b3ed;
+  background: #e8c0bc;
   margin-bottom: 18px;
 }
 
@@ -226,7 +229,7 @@ table.barre {
 }
 table.barre .nome { width: 250px; }
 table.barre .pista {
-  background: #e2e8f0;
+  background: #e6e7e9;
   padding: 0;
   height: 26px;
 }
@@ -243,21 +246,21 @@ table.kpi {
 }
 .slide table.kpi td {
   width: 33.33%;
-  border: 1px solid #e2e8f0;
-  border-top: 5px solid #2b6cb0;
-  background: #f7fafc;
+  border: 1px solid #e4e5e7;
+  border-top: 5px solid #bb2e29;
+  background: #fbf7f6;
   padding: 16px 18px;
   vertical-align: top;
 }
 table.kpi .num {
   font-size: 38px;
   font-weight: bold;
-  color: #2b6cb0;
+  color: #bb2e29;
   line-height: 1.1;
 }
 table.kpi .lab {
   font-size: 16px;
-  color: #4a5568;
+  color: #53565a;
   margin-top: 6px;
   line-height: 1.3;
 }
@@ -265,18 +268,18 @@ table.kpi .lab {
 /* ---------- copertina ---------- */
 
 .slide.copertina {
-  background: #1a365d;
+  background: #6e1613;
   color: #ffffff;
   padding: 84px 96px;
 }
-.slide.copertina::before { height: 10px; background: #63b3ed; }
+.slide.copertina::before { height: 10px; background: #e8c0bc; }
 .slide.copertina::after { content: none; }
 
 .copertina .occhiello {
   font-size: 17px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #bee3f8;
+  color: #e8c0bc;
 }
 .copertina h1 {
   font-size: 55px;
@@ -288,7 +291,7 @@ table.kpi .lab {
 }
 .copertina .sottotitolo {
   font-size: 23px;
-  color: #e2e8f0;
+  color: #f2dedc;
   max-width: 900px;
   line-height: 1.4;
 }
@@ -300,5 +303,22 @@ table.kpi .lab {
 .copertina .data {
   margin-top: 6px;
   font-size: 17px;
-  color: #bee3f8;
+  color: #e8c0bc;
 }
+
+/* ---------- varianti compatte (deck da 15 slide) ---------- */
+
+.slide table.compatta { font-size: 18px; margin: 10px 0 8px; }
+.slide table.compatta th, .slide table.compatta td { padding: 6px 8px; }
+.slide table.compatta td code { font-size: 0.85em; }
+
+.slide table.kpi.compatta { margin: 8px -18px 10px; }
+.slide table.kpi.compatta td { padding: 10px 14px; }
+.slide table.kpi.compatta .num { font-size: 30px; }
+.slide table.kpi.compatta .lab { font-size: 14px; margin-top: 4px; }
+
+/* KPI in colonna, accanto a una figura */
+.slide table.kpi.verticale { margin: 0; border-spacing: 0 12px; width: 100%; }
+.slide table.kpi.verticale td { width: 100%; padding: 12px 14px; }
+.slide table.kpi.verticale .num { font-size: 28px; }
+.slide table.kpi.verticale .lab { font-size: 14px; margin-top: 3px; }

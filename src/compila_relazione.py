@@ -34,14 +34,14 @@ def main():
     corpo = markdown.markdown(
         testo,
         extensions=["tables", "fenced_code", "toc", "attr_list", "sane_lists"],
-        extension_configs={"toc": {"title": "Indice", "toc_depth": "1-2"}},
+        extension_configs={"toc": {"title": "Contents", "toc_depth": "1-2"}},
     )
 
     css = (REPORT / "stile.css").read_text(encoding="utf-8")
     html = (
         "<!DOCTYPE html>\n"
-        '<html lang="it">\n<head>\n<meta charset="utf-8">\n'
-        f"<title>Relazione</title>\n<style>{css}</style>\n</head>\n"
+        '<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+        f"<title>Project report</title>\n<style>{css}</style>\n</head>\n"
         f"<body>\n{corpo}\n</body>\n</html>\n"
     )
 

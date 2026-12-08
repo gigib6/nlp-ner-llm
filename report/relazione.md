@@ -1,555 +1,557 @@
 <div class="copertina">
-<div class="ateneo">ALMA MATER STUDIORUM &middot; UNIVERSIT&Agrave; DI BOLOGNA</div>
-<div class="corso">Corso di Laurea Magistrale in Informatica</div>
+<div class="ateneo">ALMA MATER STUDIORUM &middot; UNIVERSITY OF BOLOGNA</div>
+<div class="corso">Master's Degree in Computer Science</div>
 <hr>
-<div class="titolo">Named Entity Recognition in italiano: prompting di modelli linguistici a confronto con modelli fine-tuned</div>
-<div class="sottotitolo">Un confronto controllato su WikiNEuRal: prompting zero-shot e few-shot, fine-tuning di un encoder italiano e curva di apprendimento</div>
+<div class="titolo">Named Entity Recognition in Italian: prompting large language models against fine-tuned models</div>
+<div class="sottotitolo">A controlled comparison on WikiNEuRal: zero-shot and few-shot prompting, fine-tuning of an Italian encoder, and a learning curve</div>
 <div class="meta">
-<p><b>Insegnamento:</b> Natural Language Processing</p>
-<p><b>Anno accademico:</b> 2026/2027</p>
-<p><b>Studenti:</b> Luigi Botrugno, Simone Samoggia</p>
-<p><b>Docente:</b> Prof. Fabio Tamburini</p>
-<p><b>Appello:</b> 17 dicembre 2026</p>
+<p><b>Course:</b> Natural Language Processing</p>
+<p><b>Academic year:</b> 2026/2027</p>
+<p><b>Students:</b> Luigi Botrugno, Simone Samoggia</p>
+<p><b>Instructor:</b> Prof. Fabio Tamburini</p>
+<p><b>Exam session:</b> 17 December 2026</p>
 </div>
-<div class="anno">Relazione di progetto</div>
+<div class="anno">Project report</div>
 </div>
 
 [TOC]
 
-# Sommario
+# Abstract
 
-Questo lavoro confronta due modi di affrontare il riconoscimento di entità nominate (NER) in italiano sullo stesso benchmark: il prompting di modelli linguistici di grandi dimensioni (LLM) e il fine-tuning di un encoder. Usiamo il test italiano di WikiNEuRal, da cui estraiamo un sottoinsieme casuale di 500 frasi (seed 42), e valutiamo due LLM accessibili con quote gratuite, Gemini 3.1 Flash Lite e gpt-oss-120b (tramite Groq), in configurazione zero-shot e few-shot con otto esempi. Come termine di confronto addestriamo `dbmdz/bert-base-italian-cased` sullo split `train_it` ufficiale (88.400 frasi), con selezione del checkpoint su 2.000 frasi di `val_it` e test mai usato per le scelte di modello; valutiamo inoltre due modelli BERT già fine-tuned scaricati da Hugging Face. La metrica principale è l'F1 a livello di entità con match esatto, accompagnata da intervalli di confidenza bootstrap accoppiati e da tre varianti: senza MISC, a match parziale e sui soli confini.
+This work compares two ways of approaching named entity recognition (NER) in Italian on the same benchmark: prompting large language models (LLMs) and fine-tuning an encoder. We use the Italian test split of WikiNEuRal, from which we draw a random subset of 500 sentences (seed 42), and we evaluate two LLMs available on free tiers, Gemini 3.1 Flash Lite and gpt-oss-120b (through Groq), in zero-shot and few-shot configuration with eight examples. As a reference we fine-tune `dbmdz/bert-base-italian-cased` on the official `train_it` split (88,400 sentences), selecting the checkpoint on 2,000 sentences of `val_it` and never using the test set for model choices; we also evaluate two BERT models already fine-tuned and downloaded from Hugging Face. The main metric is entity-level F1 with exact match, accompanied by paired bootstrap confidence intervals and by three variants: without MISC, with partial match, and on boundaries only.
 
-Il miglior LLM ottiene F1 0,912 (Gemini few-shot); il BERT addestrato da noi arriva a 0,970 (media 0,9695 ± 0,0025 su tre seed), eguaglia statisticamente il miglior modello pubblico (`nickprock`, 0,967) e supera i prompt di 5,7–6,6 punti. Il vantaggio si dimezza quando si rimuove MISC: la parte difficile del compito è fatta di convenzioni di annotazione che il prompt non trasmette. L'analisi degli errori mostra profili quasi identici tra il nostro modello e `nickprock`, e che solo l'1,4% delle entità del gold non è trovata da nessuno dei cinque sistemi. Il progetto comprende inoltre una curva di apprendimento da 500 a 88.400 frasi con tre seed e il confronto con un secondo encoder multilingue (XLM-RoBERTa, 0,952): il vantaggio del paradigma supervisionato resta, ma una parte del margine dipende dall'encoder.
+The best LLM reaches F1 0.912 (Gemini few-shot); the BERT we train reaches 0.970 (mean 0.9695 ± 0.0025 over three seeds), statistically matches the best public model (`nickprock`, 0.967) and beats prompting by 5.7–6.6 points. The advantage halves when MISC is removed: the hard part of the task consists of annotation conventions that a prompt does not convey. The error analysis shows nearly identical profiles for our model and `nickprock`, and that only 1.4% of the gold entities are found by none of the five systems. The project also includes a learning curve from 500 to 88,400 sentences with three seeds and a comparison with a second multilingual encoder (XLM-RoBERTa, 0.952): the advantage of the supervised paradigm remains, but part of the margin depends on the encoder.
 
-# 1. Introduzione
+# 1. Introduction
 
-Il riconoscimento delle entità nominate (Named Entity Recognition, NER) consiste nell'individuare nel testo i nomi propri e nell'assegnarli a un tipo, per esempio persona, luogo o organizzazione. È un compito di etichettatura di sequenze: ogni token riceve un'etichetta e la valutazione avviene a livello di entità, non di token. Lo schema adottato in questo lavoro è il BIO, in cui `B-` apre un'entità, `I-` la continua e `O` indica l'esterno.
+Named entity recognition (NER) consists in locating proper names in text and assigning them a type, for example person, location or organisation. It is a sequence-labeling task: each token receives a label and evaluation happens at the entity level, not at the token level. The scheme adopted in this work is BIO, in which `B-` opens an entity, `I-` continues it and `O` marks the outside.
 
-Negli ultimi anni il modo di affrontare il NER si è diviso in due famiglie. La prima è il **fine-tuning supervisionato** di un encoder pre-addestrato su un dataset annotato [Devlin et al., 2019]: il modello impara la nozione di entità dai dati e produce direttamente le etichette. La seconda è il **prompting** di un modello linguistico di grandi dimensioni: si descrive il compito in linguaggio naturale, eventualmente si forniscono alcuni esempi (few-shot) [Brown et al., 2020], e si legge la risposta generata. La seconda famiglia promette di risolvere il compito senza dati annotati; la prima richiede annotazioni, ma produce modelli piccoli, veloci ed economici.
+In recent years the way of approaching NER has split into two families. The first is **supervised fine-tuning** of an encoder pre-trained on an annotated dataset [Devlin et al., 2019]: the model learns the notion of entity from the data and produces the labels directly. The second is **prompting** a large language model: one describes the task in natural language, possibly provides a few examples (few-shot) [Brown et al., 2020], and reads the generated answer. The second family promises to solve the task without annotated data; the first requires annotations, but produces models that are small, fast and cheap.
 
-Il confronto tra le due famiglie è spesso fatto in modo non controllato: modelli diversi, dati diversi, metriche diverse, nessuna stima dell'incertezza. Questo lavoro prova a renderlo controllato. Tutti i sistemi sono valutati sulle stesse 500 frasi, con la stessa funzione di valutazione, con la stessa procedura di parsing e con intervalli di confidenza calcolati sugli stessi ricampionamenti. Il fine-tuning è addestrato sullo split ufficiale di training del dataset, senza sovrapposizione esatta con il test, e il checkpoint è scelto solo sulla validazione.
+The comparison between the two families is often made in an uncontrolled way: different models, different data, different metrics, no estimate of uncertainty. This work tries to make it controlled. All systems are evaluated on the same 500 sentences, with the same evaluation function, with the same parsing procedure and with confidence intervals computed on the same resamples. Fine-tuning is trained on the official training split of the dataset, with no exact overlap with the test set, and the checkpoint is chosen on validation only.
 
-La domanda generale è quindi: **su un benchmark italiano fisso, quanto vale l'addestramento supervisionato in-domain rispetto al prompting, e il divario è abbastanza solido da sopravvivere a un'analisi statistica e a un'analisi degli errori?** A questa si aggiungono domande più specifiche sulla quantità di dati necessaria e sulla dipendenza dal singolo encoder.
+The general question is therefore: **on a fixed Italian benchmark, how much is in-domain supervised training worth compared with prompting, and is the gap solid enough to survive a statistical analysis and an error analysis?** More specific questions about the amount of data needed and about the dependence on a single encoder are added to this one.
 
-## 1.1 Domande di ricerca
+## 1.1 Research questions
 
-Il lavoro è organizzato intorno a cinque domande.
+The work is organised around five questions.
 
-1. **RQ1.** Quanto è difficile WikiNEuRal per un modello a prompting zero-shot e few-shot in italiano, e quanto aiutano gli esempi?
-2. **RQ2.** Quanto aggiunge il fine-tuning di un encoder italiano addestrato sullo split di training ufficiale, e la differenza è statisticamente significativa?
-3. **RQ3.** Il vantaggio del fine-tuning sopravvive se si rimuove `MISC`, il tipo più eterogeneo e più rumoroso?
-4. **RQ4.** Come cambia la qualità del fine-tuning al crescere della quantità di dati di addestramento?
-5. **RQ5.** I due approcci sbagliano le stesse cose, o hanno profili di errore diversi?
+1. **RQ1.** How hard is WikiNEuRal for a zero-shot and few-shot prompting model in Italian, and how much do the examples help?
+2. **RQ2.** How much does fine-tuning an Italian encoder on the official training split add, and is the difference statistically significant?
+3. **RQ3.** Does the advantage of fine-tuning survive when `MISC`, the most heterogeneous and noisiest type, is removed?
+4. **RQ4.** How does the quality of fine-tuning change as the amount of training data grows?
+5. **RQ5.** Do the two approaches get the same things wrong, or do they have different error profiles?
 
-## 1.2 Contributi
+## 1.2 Contributions
 
-I contributi principali sono cinque.
+The main contributions are five.
 
-- Un **benchmark controllato** di 500 frasi estratte da `test_it` di WikiNEuRal, con ordine casuale e con la verifica esplicita che nessuna frase compaia in `train_it` o `val_it`.
-- La valutazione di **due famiglie di modelli** sulle stesse frasi: prompting zero-shot e few-shot (Gemini 3.1 Flash Lite, Groq gpt-oss-120b) e modelli supervisionati (un BERT italiano fine-tuned da noi, più due modelli pubblici usati come riferimento).
-- Un confronto **statisticamente fondato**: intervalli di confidenza bootstrap e ricampionamento accoppiato per frase, invece del solo confronto puntuale degli F1.
-- Una **curva di apprendimento** che misura l'F1 al crescere del training set, da 500 a 88.400 frasi, con tre seed per taglia e sottoinsiemi annidati.
-- Un'**analisi degli errori** automatica e riproducibile: categorie di errore, confusioni di tipo, entità condivise e non condivise tra sistemi, con una discussione esplicita del rumore dell'annotazione.
+- A **controlled benchmark** of 500 sentences drawn from `test_it` of WikiNEuRal, in random order and with an explicit check that no sentence appears in `train_it` or `val_it`.
+- The evaluation of **two model families** on the same sentences: zero-shot and few-shot prompting (Gemini 3.1 Flash Lite, Groq gpt-oss-120b) and supervised models (a BERT model we fine-tune ourselves, plus two public models used as references).
+- A **statistically grounded comparison**: bootstrap confidence intervals and paired resampling by sentence, instead of comparing point F1 values alone.
+- A **learning curve** measuring F1 as the training set grows, from 500 to 88,400 sentences, with three seeds per size and nested subsets.
+- An **automatic and reproducible error analysis**: error categories, type confusions, entities shared and not shared between systems, with an explicit discussion of annotation noise.
 
-La sezione 2 descrive i dati, la 3 i sistemi e il metodo, la 4 le metriche, la 5 i risultati, la 6 l'analisi degli errori, la 7 discute risultati e limiti, la 8 conclude e la 9 descrive la riproducibilità.
+Section 2 describes the data, Section 3 the systems and the method, Section 4 the metrics, Section 5 the results, Section 6 the error analysis, Section 7 discusses results and limitations, Section 8 concludes and Section 9 describes reproducibility.
 
-# 2. Dati
+# 2. Data
 
 ## 2.1 WikiNEuRal
 
-Usiamo WikiNEuRal [Tedeschi et al., 2021], un corpus multilingue per il NER costruito a partire da Wikipedia con annotazione automatica (silver standard). La versione italiana è distribuita su Hugging Face come `Babelscape/wikineural` ed è divisa in tre split: `train_it` con 88.400 frasi, `val_it` con 11.050 e `test_it` con 11.069. Le entità sono di quattro tipi (PER, LOC, ORG, MISC) con schema BIO a nove etichette: `O`, `B-PER`, `I-PER`, `B-ORG`, `I-ORG`, `B-LOC`, `I-LOC`, `B-MISC`, `I-MISC`. Le frasi sono brevi (in media 28,3 token) e l'88% dei token è fuori da qualsiasi entità, quindi il compito è relativamente sparso. MISC raccoglie tutto ciò che non è persona, luogo o organizzazione: nelle frasi osservate sono titoli di opere, programmi televisivi, missioni spaziali, eventi.
+We use WikiNEuRal [Tedeschi et al., 2021], a multilingual corpus for NER built from Wikipedia with automatic annotation (silver standard). The Italian version is distributed on Hugging Face as `Babelscape/wikineural` and is split into three parts: `train_it` with 88,400 sentences, `val_it` with 11,050 and `test_it` with 11,069. Entities are of four types (PER, LOC, ORG, MISC) with a nine-label BIO scheme: `O`, `B-PER`, `I-PER`, `B-ORG`, `I-ORG`, `B-LOC`, `I-LOC`, `B-MISC`, `I-MISC`. Sentences are short (28.3 tokens on average) and 88% of the tokens fall outside any entity, so the task is relatively sparse. MISC collects everything that is not a person, location or organisation: in the sentences we observed they are titles of works, television programmes, space missions, events.
 
-L'annotazione è semi-automatica: le entità sono propagate da risorse esistenti e allineate su Wikipedia. Questa origine ha due conseguenze che vanno tenute presenti in tutta la valutazione. La prima è che il gold contiene **rumore**: confini discussi, tipi ambigui, titoli annotati solo in parte. La seconda è che il test non è un campione "pulito" di lingua generale, ma un campione di frasi enciclopediche con convenzioni di annotazione specifiche. È esattamente questo che rende interessante il confronto con il prompting: una parte del segnale non è conoscenza del mondo, è convenzione del dataset.
+Annotation is semi-automatic: entities are propagated from existing resources and aligned on Wikipedia. This origin has two consequences that must be kept in mind throughout the evaluation. The first is that the gold contains **noise**: disputed boundaries, ambiguous types, titles annotated only in part. The second is that the test set is not a "clean" sample of general language, but a sample of encyclopaedic sentences with specific annotation conventions. This is exactly what makes the comparison with prompting interesting: part of the signal is not world knowledge, it is a convention of the dataset.
 
-## 2.2 Sottoinsiemi usati
+## 2.2 Subsets used
 
-Per contenere tempi e quote abbiamo valutato un sottoinsieme casuale di 500 frasi del test (seed 42). L'ordine delle frasi resta casuale, quindi ogni prefisso (per esempio le prime 300) è a sua volta un campione casuale. Groq è stato valutato solo sulle prime 300 frasi per il limite giornaliero di token, e i confronti tra sistemi si fanno sempre sulle stesse frasi.
+To contain time and quota we evaluated a random subset of 500 test sentences (seed 42). The order of the sentences remains random, so every prefix (for example the first 300) is itself a random sample. Groq was evaluated only on the first 300 sentences because of the daily token limit, and comparisons between systems are always made on the same sentences.
 
-| Tipo | 500 frasi | prime 300 frasi |
+| Type | 500 sentences | first 300 sentences |
 |---|---|---|
 | LOC | 452 | 262 |
 | PER | 363 | 223 |
 | MISC | 120 | 71 |
 | ORG | 77 | 53 |
-| Totale | 1.012 | 609 |
+| Total | 1,012 | 609 |
 
-<p class="didascalia"><b>Tabella 1.</b> Entità per tipo nel sottoinsieme, contate sui tag <code>B-</code>.</p>
+<p class="didascalia"><b>Table 1.</b> Entities by type in the subset, counted on the <code>B-</code> tags.</p>
 
-`seqeval` conta 1.014 entità (610 sulle prime 300) perché due entità MISC iniziano con un tag `I-` non preceduto da un `B-`, che viene trattato come inizio di una nuova entità. Tutte le frasi del sottoinsieme contengono almeno un'entità, e ORG è poco rappresentata (77 entità): l'F1 per tipo su ORG è quindi rumoroso.
+`seqeval` counts 1,014 entities (610 on the first 300) because two MISC entities start with an `I-` tag not preceded by a `B-`, which is treated as the beginning of a new entity. All sentences in the subset contain at least one entity, and ORG is poorly represented (77 entities): the per-type F1 on ORG is therefore noisy.
 
-Per sviluppare i prompt e il codice di allineamento abbiamo usato un insieme di sviluppo di 50 frasi dallo split di validazione (seed 7). Gli otto esempi few-shot (due per tipo) vengono dallo split di addestramento (seed 11): frasi di 8–25 token in cui ogni entità inizia con una maiuscola o una cifra. Il filtro è stato introdotto dopo aver visto che un primo esempio estratto aveva un'annotazione palesemente rumorosa (un aggettivo etichettato MISC). Il test è stato usato solo per le esecuzioni finali con prompt congelati. Dichiariamo due eccezioni: abbiamo guardato 10 frasi del test per controllare il formato delle risposte e, dopo averle viste, abbiamo reso il JSON compatto (su una riga) per ridurre i token; il contenuto del prompt non è stato modificato in base ai risultati sul test.
+To develop the prompts and the alignment code we used a development set of 50 sentences from the validation split (seed 7). The eight few-shot examples (two per type) come from the training split (seed 11): sentences of 8–25 tokens in which every entity starts with a capital letter or a digit. The filter was introduced after seeing that an early extracted example had a blatantly noisy annotation (an adjective labelled MISC). The test set was used only for the final runs with frozen prompts. We declare two exceptions: we looked at 10 test sentences to check the answer format and, after seeing them, we made the JSON compact (one line) to reduce tokens; the content of the prompt was not modified on the basis of the test results.
 
-## 2.3 Controlli di validità
+## 2.3 Validity checks
 
-Prima di addestrare qualsiasi modello abbiamo verificato che il benchmark non fosse contaminato:
+Before training any model we verified that the benchmark was not contaminated:
 
-- **0** delle 500 frasi di test compare in `train_it` o in `val_it`;
-- **0** frasi sono condivise tra `train_it` e `val_it`;
-- **0** duplicati interni a `train_it`.
+- **0** of the 500 test sentences appear in `train_it` or in `val_it`;
+- **0** sentences are shared between `train_it` and `val_it`;
+- **0** duplicates inside `train_it`.
 
-La verifica è fatta sull'uguaglianza esatta della sequenza di token (`src/controlla_contaminazione.py`). Un controllo più largo, che ignora maiuscole e punteggiatura, trova una sola frase del test (id 722, «Da qui proseguirono fin sotto le mura di Calcedonia .») presente nel training con «Calcedonia» tra virgolette e la stessa annotazione: riguarda un'entità su 1.014 e non rientra nelle prime 300 frasi, quindi il suo effetto sui risultati è trascurabile. Il controllo non può escludere la sovrapposizione "concettuale" tra il pre-training di un encoder (che ha visto Wikipedia italiana) e WikiNEuRal, che è costruito da Wikipedia: è un limite non eliminabile con i dati disponibili e viene discusso nella Sezione 7.
+The check is made on exact equality of the token sequence (`src/controlla_contaminazione.py`). A looser check, ignoring case and punctuation, finds a single test sentence (id 722, "Da qui proseguirono fin sotto le mura di Calcedonia .") present in training with "Calcedonia" in quotes and the same annotation: it concerns one entity out of 1,014 and does not fall among the first 300 sentences, so its effect on the results is negligible. The check cannot rule out the "conceptual" overlap between the pre-training of an encoder (which has seen Italian Wikipedia) and WikiNEuRal, which is built from Wikipedia: it is a limitation that cannot be removed with the available data and is discussed in Section 7.
 
-Abbiamo inoltre misurato la lunghezza in subword. Il massimo è 425 subword, il 99° percentile 91 e il 99,9° percentile 132. Con `max_len = 384` viene troncata **una sola frase** su 88.400, quindi il troncamento non è un fattore confondente.
+We also measured sentence length in subwords. The maximum is 425 subwords, the 99th percentile 91 and the 99.9th percentile 132. With `max_len = 384` **a single sentence** out of 88,400 is truncated, so truncation is not a confounding factor.
 
-## 2.4 Rumore nel gold
+## 2.4 Noise in the gold
 
-Essendo un corpus silver, il gold non è perfetto. Nel sottoinsieme abbiamo rilevato:
+Being a silver corpus, the gold is not perfect. In the subset we found:
 
-- **2 entità MISC che iniziano con un tag `I-`**, per esempio «Bibbia» e «Guinness» (di «Guinness dei primati»);
-- **5 coppie di entità adiacenti dello stesso tipo** (`B-` seguito da `B-`) che una lettura naturale considererebbe un'unica entità: «Lo» e «squalo», «Mondiali» e «2006», «Nord» e «Europa», «Ray-Ban» e «Aviator», «Baja» e «California»;
-- **titoli annotati solo con la prima parola** («Lo», «I», «Prima») e confini incoerenti sui prefissi: «isola di Zanzibar» e «fiume Tago» sono annotati senza il prefisso, «castello di Clearwell» e «massacro di Nanchino» con il prefisso;
-- **tipi ambigui**: «Regan», «RAM», «Peter Pan» possono ragionevolmente essere annotati in più modi.
+- **2 MISC entities starting with an `I-` tag**, for example "Bibbia" and "Guinness" (of "Guinness dei primati");
+- **5 pairs of adjacent entities of the same type** (`B-` followed by `B-`) that a natural reading would consider a single entity: "Lo" and "squalo", "Mondiali" and "2006", "Nord" and "Europa", "Ray-Ban" and "Aviator", "Baja" and "California";
+- **titles annotated with the first word only** ("Lo", "I", "Prima") and inconsistent boundaries on prefixes: "isola di Zanzibar" and "fiume Tago" are annotated without the prefix, "castello di Clearwell" and "massacro di Nanchino" with the prefix;
+- **ambiguous types**: "Regan", "RAM", "Peter Pan" can reasonably be annotated in more than one way.
 
-Non abbiamo corretto il gold, per mantenere il confronto con altri lavori sullo stesso dataset. Per le cinque coppie, un sistema ideale che restituisse l'unica entità sbaglierebbe cinque predizioni e mancherebbe dieci entità del gold: l'F1 massimo sarebbe circa 0,993 (stima nostra, assumendo che ogni coppia sia davvero un'unica entità). Questo tipo di rumore pesa quindi circa mezzo punto, troppo poco per spiegare i divari tra sistemi, ma abbastanza da rendere non interpretabili differenze di uno o due decimi di punto.
+We did not correct the gold, in order to keep the comparison with other work on the same dataset. For the five pairs, an ideal system returning the single entity would get five predictions wrong and miss ten gold entities: the maximum F1 would be about 0.993 (our estimate, assuming that each pair really is a single entity). This kind of noise therefore weighs about half a point, too little to explain the gaps between systems, but enough to make differences of one or two tenths of a point uninterpretable.
 
-# 3. Sistemi e metodo
+# 3. Systems and method
 
-## 3.1 Sistemi confrontati
+## 3.1 Systems compared
 
-| Sistema | Tipo | Accesso | Configurazioni | Frasi |
+| System | Type | Access | Configurations | Sentences |
 |---|---|---|---|---|
-| Gemini 3.1 Flash Lite | LLM proprietario | API Google AI Studio, livello gratuito | zero-shot, few-shot | 500 |
-| gpt-oss-120b | LLM open-weight | API Groq, livello gratuito, `reasoning_effort` low | zero-shot, few-shot | 300 |
-| BERT ft WikiNEuRal (nostro) | BERT italiano fine-tuned (base `dbmdz/bert-base-italian-cased`) | addestrato da noi su `train_it`, inferenza locale | 3 seed (0, 1, 2) | 500 |
-| XLM-RoBERTa ft WikiNEuRal (nostro) | encoder multilingue fine-tuned (base `xlm-roberta-base`) | addestrato da noi su `train_it`, stesso protocollo | 2 seed (0, 1) | 500 |
-| nickprock/bert-italian-finetuned-ner | BERT italiano fine-tuned | Hugging Face, inferenza su CPU | – | 500 |
-| osiria/bert-italian-cased-ner | BERT italiano fine-tuned | Hugging Face, inferenza su CPU | – | 500 |
+| Gemini 3.1 Flash Lite | proprietary LLM | Google AI Studio API, free tier | zero-shot, few-shot | 500 |
+| gpt-oss-120b | open-weight LLM | Groq API, free tier, `reasoning_effort` low | zero-shot, few-shot | 300 |
+| BERT ft WikiNEuRal (ours) | fine-tuned Italian BERT (base `dbmdz/bert-base-italian-cased`) | trained by us on `train_it`, local inference | 3 seeds (0, 1, 2) | 500 |
+| XLM-RoBERTa ft WikiNEuRal (ours) | fine-tuned multilingual encoder (base `xlm-roberta-base`) | trained by us on `train_it`, same protocol | 2 seeds (0, 1) | 500 |
+| nickprock/bert-italian-finetuned-ner | fine-tuned Italian BERT | Hugging Face, CPU inference | – | 500 |
+| osiria/bert-italian-cased-ner | fine-tuned Italian BERT | Hugging Face, CPU inference | – | 500 |
 
-<p class="didascalia"><b>Tabella 2.</b> I sistemi valutati: due LLM in due configurazioni, due encoder addestrati da noi e due modelli pubblici di riferimento. XLM-RoBERTa serve al confronto tra encoder (Sezione 5.6).</p>
+<p class="didascalia"><b>Table 2.</b> The systems evaluated: two LLMs in two configurations, two encoders trained by us and two public reference models. XLM-RoBERTa is used for the encoder comparison (Section 5.6).</p>
 
-Abbiamo scelto Gemini 3.1 Flash Lite perché, sul livello gratuito, gli altri modelli Flash disponibili erano limitati a 5 richieste al minuto e 20 al giorno, insufficienti per 500 frasi; questo modello ammette 15 richieste al minuto e 500 al giorno. Per Groq il limite stringente è di 200.000 token al giorno (30 richieste al minuto), da cui la scelta di valutarlo su 300 frasi. Tutte le chiamate usano temperatura 0.
+We chose Gemini 3.1 Flash Lite because, on the free tier, the other available Flash models were limited to 5 requests per minute and 20 per day, insufficient for 500 sentences; this model allows 15 requests per minute and 500 per day. For Groq the binding limit is 200,000 tokens per day (30 requests per minute), hence the choice of evaluating it on 300 sentences. All calls use temperature 0.
 
-## 3.2 Prompt
+## 3.2 Prompts
 
-Il prompt zero-shot (testo completo in appendice) descrive il compito, elenca i quattro tipi con una breve definizione (MISC: altre entità nominate, come opere, programmi, prodotti, eventi, missioni) e chiede come risposta solo un array JSON di oggetti con i campi `text` (testo esatto dell'entità nella frase) e `type`, su una sola riga, oppure `[]` se non ci sono entità. La frase viene fornita come sequenza dei suoi token separati da spazi: questo semplifica l'allineamento, ma il modello vede la punteggiatura già separata dalle parole.
+The zero-shot prompt (full text in the appendix) describes the task, lists the four types with a short definition (MISC: other named entities, such as works, programmes, products, events, missions) and asks for a JSON array of objects with the fields `text` (exact text of the entity in the sentence) and `type`, on a single line, or `[]` if there are no entities. The sentence is provided as the sequence of its tokens separated by spaces: this simplifies alignment, but the model sees punctuation already separated from words.
 
-Il prompt few-shot è identico, con in coda gli otto esempi (frase e risposta nello stesso formato JSON). La differenza tra le due configurazioni è quindi solo la presenza degli esempi. Gli esempi sono un solo campione casuale (seed 11): un campione diverso potrebbe dare un effetto diverso, e non abbiamo potuto verificarlo. Entrambi i prompt sono stati **congelati** prima della valutazione sul test: le uniche esecuzioni sul test sono quelle finali.
+The few-shot prompt is identical, with the eight examples appended (sentence and answer in the same JSON format). The difference between the two configurations is therefore only the presence of the examples. The examples are a single random sample (seed 11): a different sample might give a different effect, and we could not verify this. Both prompts were **frozen** before evaluation on the test set: the only runs on the test set are the final ones.
 
-## 3.3 Dall'output testuale ai tag BIO
+## 3.3 From textual output to BIO tags
 
-Gli LLM restituiscono testo, il gold è annotato per token. Per confrontarli abbiamo scritto un allineatore deterministico, valido per tutti i sistemi, con queste regole:
+LLMs return text, the gold is annotated per token. To compare them we wrote a deterministic aligner, valid for all systems, with these rules:
 
-- la risposta viene letta come JSON, tollerando recinti di codice o testo attorno all'array;
-- ogni entità viene cercata nella sequenza dei token della frase, nell'ordine in cui il modello le elenca, alla prima occorrenza non ancora occupata; si prova prima la corrispondenza esatta, poi quella ignorando maiuscole e minuscole;
-- l'entità trovata riceve i tag `B-` e `I-` del tipo indicato dal modello;
-- le entità non allineabili vengono scartate e contate a parte, in due classi: **sovrapposte** (il testo c'è, ma le posizioni sono già occupate, come in un'entità annidata o una stessa parola elencata con due tipi) e **assenti** (il testo non compare nella frase, perché modificato o inventato).
+- the answer is read as JSON, tolerating code fences or text around the array;
+- each entity is searched in the token sequence of the sentence, in the order in which the model lists them, at the first occurrence not yet occupied; exact matching is tried first, then matching that ignores case;
+- the matched entity receives the `B-` and `I-` tags of the type indicated by the model;
+- entities that cannot be aligned are discarded and counted separately, in two classes: **overlapping** (the text is there, but the positions are already occupied, as in a nested entity or a word listed with two types) and **absent** (the text does not appear in the sentence, because it was modified or invented).
 
-In nessuna esecuzione abbiamo rilevato JSON non valido. Gli scarti sono meno dell'1,6% delle entità predette in ogni run (al massimo 10 su 647 per Groq zero-shot; per Gemini zero-shot sulle 500 frasi 4 su 1.056, tutte assenti). Poiché le entità scartate non entrano tra le predizioni, questa scelta favorisce leggermente gli LLM; l'effetto è limitato dai numeri bassi. Due esempi di assenti: «Prima guerra mondiale», ricostruita dal modello dalla coordinazione «Prima e Seconda guerra mondiale», e «Partito Ba' th», dove nella frase i token sono «Ba», «'», «th» separati.
+In no run did we detect invalid JSON. Discards are less than 1.6% of the predicted entities in every run (at most 10 out of 647 for Groq zero-shot; for Gemini zero-shot on the 500 sentences 4 out of 1,056, all absent). Since discarded entities do not enter the predictions, this choice slightly favours the LLMs; the effect is limited by the low numbers. Two examples of absent entities: "Prima guerra mondiale", reconstructed by the model from the coordination "Prima e Seconda guerra mondiale", and "Partito Ba' th", where in the sentence the tokens are "Ba", "'", "th" separated.
 
-## 3.4 Fine-tuning dell'encoder
+## 3.4 Fine-tuning the encoder
 
-Il modello supervisionato è `dbmdz/bert-base-italian-cased` [Schweter, 2019], un BERT base pre-addestrato su testo italiano, con una testa di token classification a nove etichette. Il protocollo è il seguente.
+The supervised model is `dbmdz/bert-base-italian-cased` [Schweter, 2019], a BERT base pre-trained on Italian text, with a token classification head over nine labels. The protocol is as follows.
 
-- **Dati**: `train_it` completo (88.400 frasi); validazione su 2.000 frasi estratte da `val_it` (seed 123), usate solo per l'early stopping. Il test non viene mai usato per scegliere iperparametri o checkpoint.
-- **Tokenizzazione**: word-level con `is_split_into_words=True`, `max_len = 384`. Il primo subword di ogni parola riceve l'etichetta, i subword successivi ricevono `-100` e non contribuiscono alla loss. In questo modo una parola produce una sola predizione e la conversione in BIO è banale.
-- **Ottimizzazione**: AdamW [Loshchilov e Hutter, 2019], learning rate 3e-5, weight decay 0,01, schedule lineare con warmup del 10%, gradient clipping a 1,0, batch 32, mixed precision bf16. L'implementazione usa la libreria Transformers [Wolf et al., 2020].
-- **Selezione**: 4 epoche, early stopping con patience 2 sull'F1 a livello di entità calcolato sulle 2.000 frasi di validazione. Viene salvato il checkpoint dell'epoca migliore, non l'ultimo.
-- **Hardware**: una RTX 4060 Laptop da 8 GB. Una epoca richiede circa 6,3 minuti (circa 240 frasi al secondo), quindi un run completo a 4 epoche dura circa 25 minuti.
+- **Data**: the complete `train_it` (88,400 sentences); validation on 2,000 sentences drawn from `val_it` (seed 123), used only for early stopping. The test set is never used to choose hyperparameters or checkpoints.
+- **Tokenisation**: word-level with `is_split_into_words=True`, `max_len = 384`. The first subword of each word receives the label, subsequent subwords receive `-100` and do not contribute to the loss. In this way a word produces a single prediction and the conversion to BIO is trivial.
+- **Optimisation**: AdamW [Loshchilov and Hutter, 2019], learning rate 3e-5, weight decay 0.01, linear schedule with 10% warmup, gradient clipping at 1.0, batch 32, bf16 mixed precision. The implementation uses the Transformers library [Wolf et al., 2020].
+- **Selection**: 4 epochs, early stopping with patience 2 on the entity-level F1 computed on the 2,000 validation sentences. The best-epoch checkpoint is saved, not the last one.
+- **Hardware**: one RTX 4060 Laptop with 8 GB. One epoch takes about 6.3 minutes (about 240 sentences per second), so a full run of 4 epochs lasts about 25 minutes.
 
-La durata è stata fissata con un'ablazione. A 6 epoche la validazione sale 0,939 → 0,946 → 0,949 → 0,952 → 0,954 → 0,955; a 4 epoche sale 0,937 → 0,947 → 0,950 → 0,955. La differenza finale è 0,0001, cioè nulla, mentre il costo è del 50% in più (37 minuti contro 25): adottiamo quindi 4 epoche. Il run a 6 epoche resta come controllo sulla durata dell'addestramento e mostra che, nell'intervallo osservato, non c'è overfitting: il migliore è l'ultimo checkpoint. La saturazione a circa 0,955 è un fatto del dataset, non del numero di epoche.
+The duration was fixed with an ablation. At 6 epochs validation rises 0.939 → 0.946 → 0.949 → 0.952 → 0.954 → 0.955; at 4 epochs it rises 0.937 → 0.947 → 0.950 → 0.955. The final difference is 0.0001, that is nothing, while the cost is 50% higher (37 minutes against 25): we therefore adopt 4 epochs. The 6-epoch run remains as a control on training duration and shows that, in the observed range, there is no overfitting: the best checkpoint is the last one. Saturation at about 0.955 is a fact of the dataset, not of the number of epochs.
 
-I seed sono tre (0, 1, 2) per il risultato principale e per ogni punto della curva di apprendimento. Il seed controlla l'inizializzazione della testa, l'ordine dei batch e il dropout; i sottoinsiemi di training sono annidati (stesso `subset_seed`), quindi il punto a 5.000 frasi è un prefisso del punto a 10.000 e le differenze lungo la curva riflettono solo la quantità di dati.
+There are three seeds (0, 1, 2) for the main result and for every point of the learning curve. The seed controls the initialisation of the head, the batch order and dropout; the training subsets are nested (same `subset_seed`), so the 5,000-sentence point is a prefix of the 10,000-sentence point and the differences along the curve reflect only the amount of data.
 
-## 3.5 Modelli pubblici di riferimento
+## 3.5 Public reference models
 
-Per collocare il risultato in un contesto più ampio abbiamo valutato due modelli fine-tuned disponibili su Hugging Face. Non li abbiamo addestrati noi; servono a due scopi: verificare che la pipeline produca numeri plausibili e mostrare che cosa succede quando lo stesso encoder è addestrato su dati diversi.
+To place the result in a broader context we evaluated two fine-tuned models available on Hugging Face. We did not train them; they serve two purposes: to check that the pipeline produces plausible numbers and to show what happens when the same encoder is trained on different data.
 
-**nickprock/bert-italian-finetuned-ner.** La scheda indica addestramento su WikiNEuRal, ma il modello ha 33 etichette a grana fine (PER, LOC, ORG, MISC e dodici tipi aggiuntivi, tra cui ANIM, BIO, EVE, MEDIA, TIME), che non corrispondono ai quattro tipi del dataset; la scheda non è quindi affidabile e i dati di addestramento restano incerti. Per renderlo confrontabile abbiamo ricondotto a MISC ogni tipo diverso da PER, LOC e ORG: è una scelta nostra, da considerare un limite.
+**nickprock/bert-italian-finetuned-ner.** The model card states training on WikiNEuRal, but the model has 33 fine-grained labels (PER, LOC, ORG, MISC and twelve additional types, including ANIM, BIO, EVE, MEDIA, TIME), which do not correspond to the four types of the dataset; the card is therefore unreliable and the training data remain uncertain. To make it comparable we mapped every type other than PER, LOC and ORG to MISC: this is our choice, and it should be considered a limitation.
 
-**osiria/bert-italian-cased-ner.** Ha etichette senza schema BIO (O, PER, LOC, ORG, MISC). Abbiamo costruito le entità unendo i token consecutivi con lo stesso tipo, il che fonde due entità adiacenti dello stesso tipo. Dalla scheda, è addestrato su WikiNER e su un dataset costruito dagli autori, non su WikiNEuRal: rispetto al test è un confronto «fuori casa».
+**osiria/bert-italian-cased-ner.** It has labels without a BIO scheme (O, PER, LOC, ORG, MISC). We built the entities by merging consecutive tokens with the same type, which merges two adjacent entities of the same type. According to the card, it is trained on WikiNER and on a dataset built by the authors, not on WikiNEuRal: with respect to the test set it is an "away" comparison.
 
-Per entrambi abbiamo verificato che l'F1 calcolato direttamente sui tag coincide con quello calcolato dalla nostra pipeline (0,967 e 0,877).
+For both we verified that the F1 computed directly on the tags matches the one computed by our pipeline (0.967 and 0.877).
 
-# 4. Valutazione
+# 4. Evaluation
 
-## 4.1 Metriche
+## 4.1 Metrics
 
-Le metriche sono calcolate a livello di entità con `seqeval` [Nakayama, 2018], nella convenzione CoNLL [Tjong Kim Sang e De Meulder, 2003]. Riportiamo:
+Metrics are computed at the entity level with `seqeval` [Nakayama, 2018], in the CoNLL convention [Tjong Kim Sang and De Meulder, 2003]. We report:
 
-- **match esatto**: un'entità predetta è corretta se confini e tipo coincidono con quelli del gold (precision, recall e F1 micro);
-- **match parziale**: un'entità predetta è corretta se ha lo stesso tipo e almeno un token in comune con un'entità del gold non ancora associata (associazione uno a uno);
-- **solo confini**: confini esatti, tipo ignorato;
-- **senza MISC**: le entità MISC sono ignorate sia nel gold sia nelle predizioni (nessuna chiamata aggiuntiva ai modelli).
+- **exact match**: a predicted entity is correct if boundaries and type coincide with those of the gold (micro precision, recall and F1);
+- **partial match**: a predicted entity is correct if it has the same type and at least one token in common with a gold entity not yet matched (one-to-one matching);
+- **boundaries only**: exact boundaries, type ignored;
+- **without MISC**: MISC entities are ignored both in the gold and in the predictions (no additional calls to the models).
 
-La metrica principale è l'F1 a livello di entità con match esatto,
+The main metric is entity-level F1 with exact match,
 <span style="white-space:nowrap"><i>F</i><sub>1</sub> = 2<i>PR</i>/(<i>P</i>+<i>R</i>)</span>,
-dove <i>P</i> = TP/(TP+FP) e <i>R</i> = TP/(TP+FN) contano le entità, non i token.
+where <i>P</i> = TP/(TP+FP) and <i>R</i> = TP/(TP+FN) count entities, not tokens.
 
-La funzione è stata verificata con tre casi di controllo: gold contro gold dà F1 = 1,0; una predizione tutta `O` dà F1 = 0,0; la variante senza MISC su gold contro gold dà F1 = 1,0. Questi test servono a escludere errori di conversione tra indici, tag e JSON, che sono la fonte più comune di numeri sbagliati in pipeline di questo tipo.
+The function was verified with three control cases: gold against gold gives F1 = 1.0; an all-`O` prediction gives F1 = 0.0; the without-MISC variant on gold against gold gives F1 = 1.0. These tests rule out conversion errors between indices, tags and JSON, which are the most common source of wrong numbers in pipelines of this kind.
 
-Le metriche non sono additive: un errore di tipo è parziale ma non esatto, un errore di confine può essere parziale e non esatto. La loro combinazione dice se un sistema sbaglia soprattutto il tipo, i confini, o entrambi.
+The metrics are not additive: a type error is partial but not exact, a boundary error can be partial and not exact. Their combination tells whether a system gets the type wrong, the boundaries wrong, or both.
 
-## 4.2 Bootstrap accoppiato
+## 4.2 Paired bootstrap
 
-Gli intervalli di confidenza al 95% sono ottenuti con il bootstrap [Efron e Tibshirani, 1993]: 2.000 ricampionamenti delle frasi con reinserimento (seed 0). Il ricampionamento è **accoppiato**: gli stessi ricampionamenti sono usati per tutti i sistemi, così da stimare le differenze di F1 tra coppie di sistemi sulle stesse frasi. La variabilità dovuta alla difficoltà delle frasi si cancella nella differenza, e l'intervallo risulta più stretto e più onesto di quello che si otterrebbe trattando i due F1 come indipendenti.
+The 95% confidence intervals are obtained with the bootstrap [Efron and Tibshirani, 1993]: 2,000 resamples of the sentences with replacement (seed 0). Resampling is **paired**: the same resamples are used for all systems, so as to estimate F1 differences between pairs of systems on the same sentences. The variability due to sentence difficulty cancels out in the difference, and the interval is narrower and more honest than the one that would be obtained by treating the two F1 values as independent.
 
-L'intervallo copre però **solo** la variabilità del campione di frasi: non copre la variabilità dei prompt, delle versioni dei modelli LLM o dei seed del fine-tuning. Per questo il risultato principale del fine-tuning è riportato anche come media ± deviazione standard su tre seed, e i confronti tra seed sono tenuti distinti dai confronti tra sistemi.
+The interval covers **only** the variability of the sentence sample: it does not cover the variability of prompts, of LLM versions or of fine-tuning seeds. For this reason the main fine-tuning result is also reported as mean ± standard deviation over three seeds, and seed comparisons are kept distinct from system comparisons.
 
-## 4.3 Confronti multipli
+## 4.3 Multiple comparisons
 
-Con sette sistemi si possono fare ventuno confronti a coppie; riportarne molti al 95% senza correzione aumenta la probabilità di almeno un falso positivo. Non applichiamo una correzione formale, ma adottiamo due cautele: (i) i confronti dichiarati come principali sono pochi e pre-specificati (fine-tuning contro i due prompt, contro il modello pubblico più forte e controllo senza MISC); (ii) gli intervalli al limite vengono letti come «nessuna evidenza di differenza» e non come «differenza nulla». La Sezione 7 discute questo punto tra i limiti.
+With seven systems one can make twenty-one pairwise comparisons; reporting many of them at 95% without correction increases the probability of at least one false positive. We do not apply a formal correction, but we adopt two precautions: (i) the comparisons declared as main are few and pre-specified (fine-tuning against the two prompts, against the strongest public model and the without-MISC control); (ii) borderline intervals are read as "no evidence of a difference" and not as "no difference". Section 7 discusses this point among the limitations.
 
-# 5. Risultati
+# 5. Results
 
-## 5.1 Risultati principali sulle 500 frasi
+## 5.1 Main results on the 500 sentences
 
-| Sistema | P | R | F1 (esatto) | F1 senza MISC | F1 parziale | F1 solo confini |
+| System | P | R | F1 (exact) | F1 without MISC | F1 partial | F1 boundaries only |
 |---|---|---|---|---|---|---|
-| BERT ft WikiNEuRal (media 3 seed) | 0,971 | 0,968 | **0,970**&nbsp;[0,959;&nbsp;0,979] | 0,981&nbsp;[0,974;&nbsp;0,988] | 0,978 | 0,980 |
-| BERT nickprock | 0,969 | 0,965 | 0,967&nbsp;[0,956;&nbsp;0,978] | 0,978&nbsp;[0,968;&nbsp;0,986] | 0,976 | 0,979 |
-| Gemini few-shot | 0,900 | 0,925 | 0,912&nbsp;[0,893;&nbsp;0,931] | 0,951&nbsp;[0,937;&nbsp;0,965] | 0,934 | 0,944 |
-| Gemini zero-shot | 0,887 | 0,920 | 0,903&nbsp;[0,883;&nbsp;0,923] | 0,946&nbsp;[0,930;&nbsp;0,960] | 0,925 | 0,936 |
-| BERT osiria | 0,857 | 0,897 | 0,877&nbsp;[0,852;&nbsp;0,898] | 0,901&nbsp;[0,879;&nbsp;0,920] | 0,926 | 0,907 |
+| BERT ft WikiNEuRal (mean 3 seeds) | 0.971 | 0.968 | **0.970**&nbsp;[0.959;&nbsp;0.979] | 0.981&nbsp;[0.974;&nbsp;0.988] | 0.978 | 0.980 |
+| BERT nickprock | 0.969 | 0.965 | 0.967&nbsp;[0.956;&nbsp;0.978] | 0.978&nbsp;[0.968;&nbsp;0.986] | 0.976 | 0.979 |
+| Gemini few-shot | 0.900 | 0.925 | 0.912&nbsp;[0.893;&nbsp;0.931] | 0.951&nbsp;[0.937;&nbsp;0.965] | 0.934 | 0.944 |
+| Gemini zero-shot | 0.887 | 0.920 | 0.903&nbsp;[0.883;&nbsp;0.923] | 0.946&nbsp;[0.930;&nbsp;0.960] | 0.925 | 0.936 |
+| BERT osiria | 0.857 | 0.897 | 0.877&nbsp;[0.852;&nbsp;0.898] | 0.901&nbsp;[0.879;&nbsp;0.920] | 0.926 | 0.907 |
 
-<p class="didascalia"><b>Tabella 3.</b> Risultati sul benchmark di 500 frasi (match esatto). IC bootstrap al 95% con 2.000 ricampionamenti accoppiati.</p>
+<p class="didascalia"><b>Table 3.</b> Results on the 500-sentence benchmark (exact match). 95% bootstrap CI with 2,000 paired resamples. The benchmark contains only sentences with at least one entity, so precision is optimistic with respect to unrestricted text.</p>
 
-Il modello fine-tuned raggiunge **0,970** di F1 (media di tre seed: 0,972, 0,967 e 0,970), contro 0,967 di `nickprock`, 0,912 del few-shot e 0,903 dello zero-shot. La differenza rispetto a `nickprock` è di **+0,2 punti** con intervallo [−0,3; +0,8]: non è significativa, e i due sistemi vanno considerati alla pari. La differenza rispetto ai prompt è invece ampia e significativa: **+6,6 punti** su Gemini zero-shot [+4,8; +8,5] e **+5,7** su few-shot [+4,0; +7,4]. Rispetto a `osiria`, addestrato su dati diversi, il divario è di **+9,3 punti** [+7,3; +11,8].
+The fine-tuned model reaches F1 **0.970** (mean of three seeds: 0.972, 0.967 and 0.970), against 0.967 for `nickprock`, 0.912 for few-shot and 0.903 for zero-shot. The difference with respect to `nickprock` is **+0.2 points** with interval [−0.3; +0.8]: it is not significant, and the two systems should be considered on a par. The difference with respect to prompting is instead large and significant: **+6.6 points** on Gemini zero-shot [+4.8; +8.5] and **+5.7** on few-shot [+4.0; +7.4]. With respect to `osiria`, trained on different data, the gap is **+9.3 points** [+7.3; +11.8].
 
-Il dato interessante non è solo il valore assoluto, ma il fatto che il divario si riduca molto quando si toglie MISC: **+3,6** punti su zero-shot [+2,2; +5,0], **+3,0** su few-shot [+1,6; +4,4] e **+0,3** su `nickprock` [−0,1; +0,9]. Metà del vantaggio del fine-tuning sta quindi nel tipo «altro», dove il prompt non ha una definizione operativa stabile e l'esempio few-shot non basta.
+The interesting fact is not only the absolute value, but the fact that the gap shrinks considerably when MISC is removed: **+3.6** points on zero-shot [+2.2; +5.0], **+3.0** on few-shot [+1.6; +4.4] and **+0.3** on `nickprock` [−0.1; +0.9]. Half of the advantage of fine-tuning therefore lies in the "other" type, where the prompt has no stable operational definition and the few-shot example is not enough.
 
-I due modelli pubblici differiscono tra loro di 9,1 punti ([+7,0; +11,5]): il fine-tuning, da solo, non determina il risultato. Conta quali dati e quali convenzioni il modello ha visto. Gemini sta sopra `osiria` di 2,7 punti (zero-shot, [+0,3; +5,2]) e 3,6 (few-shot, [+1,4; +6,0]) con il match esatto, ma con il match parziale `osiria` raggiunge 0,926, alla pari con Gemini zero-shot (0,925); questa differenza non è stata testata con il bootstrap.
+The two public models differ from each other by 9.1 points ([+7.0; +11.5]): fine-tuning alone does not determine the result. What counts is which data and which conventions the model has seen. Gemini is 2.7 points above `osiria` (zero-shot, [+0.3; +5.2]) and 3.6 (few-shot, [+1.4; +6.0]) with exact match, but with partial match `osiria` reaches 0.926, on a par with Gemini zero-shot (0.925); this difference was not tested with the bootstrap.
 
-I tre seed sulla taglia piena danno 0,9719, 0,9669 e 0,9698, cioè **0,9695 ± 0,0025**: la variabilità di inizializzazione è piccola rispetto ai divari misurati e non ne mette in discussione nessuno. Resta però distinta dall'incertezza sulle frasi: gli intervalli della Tabella 3 coprono il campionamento delle 500 frasi, non la scelta del seed. Per questo la riga del nostro modello riporta la media sui seed e un intervallo bootstrap calcolato sulla media stessa, mentre la deviazione standard tra seed è dichiarata a parte. La variabilità si concentra su MISC (ds 0,011, su 120 entità) e su ORG (ds 0,004); su PER e LOC non supera 0,002. Il tipo «altro» è quindi anche il meno stabile da addestrare, coerente con la sua definizione per esclusione.
+The three seeds on the full size give 0.9719, 0.9669 and 0.9698, that is **0.9695 ± 0.0025**: initialisation variability is small compared with the measured gaps and does not call any of them into question. It remains distinct from the uncertainty over sentences, however: the intervals in Table 3 cover the sampling of the 500 sentences, not the choice of seed. For this reason the row of our model reports the mean over seeds and a bootstrap interval computed on the mean itself, while the standard deviation between seeds is declared separately. Variability is concentrated on MISC (sd 0.011, over 120 entities) and on ORG (sd 0.004); on PER and LOC it does not exceed 0.002. The "other" type is therefore also the least stable to train, consistent with its definition by exclusion.
 
-## 5.2 Confronto sulle stesse 300 frasi
+## 5.2 Comparison on the same 300 sentences
 
-Sulle prime 300 frasi si possono confrontare tutti i sistemi, compreso Groq.
+On the first 300 sentences all systems can be compared, including Groq.
 
-| Sistema | F1 (esatto) [IC 95%] | F1 parziale | F1 solo confini |
+| System | F1 (exact) [95% CI] | F1 partial | F1 boundaries only |
 |---|---|---|---|
-| BERT ft WikiNEuRal (media 3 seed) | 0,970 [0,956; 0,981] | 0,980 | 0,980 |
-| BERT nickprock | 0,969 [0,955; 0,981] | 0,977 | 0,980 |
-| Gemini few-shot | 0,903 [0,876; 0,928] | 0,929 | 0,937 |
-| Gemini zero-shot | 0,898 [0,871; 0,923] | 0,924 | 0,934 |
-| Groq few-shot | 0,886 [0,860; 0,911] | 0,919 | 0,928 |
-| BERT osiria | 0,870 [0,835; 0,901] | 0,915 | 0,905 |
-| Groq zero-shot | 0,866 [0,838; 0,893] | 0,895 | 0,916 |
+| BERT ft WikiNEuRal (mean 3 seeds) | 0.970 [0.956; 0.981] | 0.980 | 0.980 |
+| BERT nickprock | 0.969 [0.955; 0.981] | 0.977 | 0.980 |
+| Gemini few-shot | 0.903 [0.876; 0.928] | 0.929 | 0.937 |
+| Gemini zero-shot | 0.898 [0.871; 0.923] | 0.924 | 0.934 |
+| Groq few-shot | 0.886 [0.860; 0.911] | 0.919 | 0.928 |
+| BERT osiria | 0.870 [0.835; 0.901] | 0.915 | 0.905 |
+| Groq zero-shot | 0.866 [0.838; 0.893] | 0.895 | 0.916 |
 
-<p class="didascalia"><b>Tabella 4.</b> Risultati sulle prime 300 frasi, l'unico sottoinsieme su cui sono disponibili tutti i sistemi. Groq è stato valutato solo qui per i limiti di quota.</p>
+<p class="didascalia"><b>Table 4.</b> Results on the first 300 sentences, the only subset on which all systems are available. Groq was evaluated only here because of quota limits.</p>
 
-Il modello fine-tuned conferma il vantaggio anche su questo sottoinsieme. Rispetto a Groq il divario è di **+10,4** punti su zero-shot [+7,8; +13,0] e **+8,4** su few-shot [+6,1; +10,8]. Groq è il sistema più debole della batteria, ma va notato che è anche quello con i vincoli di quota più stretti e con il formato di output più difficile da parsare.
+The fine-tuned model confirms the advantage on this subset as well. With respect to Groq the gap is **+10.4** points on zero-shot [+7.8; +13.0] and **+8.4** on few-shot [+6.1; +10.8]. Groq is the weakest system in the battery, but it is worth noting that it is also the one with the tightest quota constraints and the hardest output format to parse.
 
-Tra i due LLM, Gemini supera Groq in zero-shot di 3,2 punti ([+1,3; +5,2]); in few-shot il divario è 1,7 punti ([−0,2; +3,6]), non significativo. Groq in zero-shot è statisticamente indistinguibile da `osiria` (differenza −0,4 punti, [−3,6; +3,0]). Il confronto tra Gemini e Groq non è controllato: i fornitori, le dimensioni e il parametro di ragionamento (impostato a low su Groq) sono diversi.
+Between the two LLMs, Gemini beats Groq in zero-shot by 3.2 points ([+1.3; +5.2]); in few-shot the gap is 1.7 points ([−0.2; +3.6]), not significant. Groq in zero-shot is statistically indistinguishable from `osiria` (difference −0.4 points, [−3.6; +3.0]). The comparison between Gemini and Groq is not controlled: providers, sizes and the reasoning parameter (set to low on Groq) are different.
 
-## 5.3 Effetto degli esempi
+## 5.3 Effect of the examples
 
-Gli esempi migliorano i risultati di Gemini di 0,9 punti sulle 500 frasi (intervallo [+0,2; +1,7]) e di 0,5 sulle prime 300 (intervallo [−0,3; +1,3], non significativo). Per Groq il miglioramento è di 2,0 punti sulle 300 frasi ([+0,8; +3,4]). Sul solo MISC il few-shot aiuta Groq (F1 da 0,515 a 0,581 sulle 300 frasi) e poco Gemini: da 0,636 a 0,654 sulle 500 frasi, mentre sulle prime 300 scende da 0,596 a 0,586. Per Gemini l'effetto su MISC è quindi dentro la variabilità del campione.
+The examples improve Gemini's results by 0.9 points on the 500 sentences (interval [+0.2; +1.7]) and by 0.5 on the first 300 (interval [−0.3; +1.3], not significant). For Groq the improvement is 2.0 points on the 300 sentences ([+0.8; +3.4]). On MISC alone few-shot helps Groq (F1 from 0.515 to 0.581 on the 300 sentences) and helps Gemini only slightly: from 0.636 to 0.654 on the 500 sentences, while on the first 300 it falls from 0.596 to 0.586. For Gemini the effect on MISC is therefore within the variability of the sample.
 
-Il quadro è coerente con l'ipotesi che gli esempi servano soprattutto al modello più debole, ma i dati non permettono di dirlo con certezza, perché abbiamo usato un solo campione di esempi. Va notato che sul set di sviluppo (50 frasi) Gemini sembrava migliorare di 2,3 punti, mentre sul test il guadagno è molto più piccolo: 50 frasi sono troppo poche per scegliere tra prompt. Questo è un argomento a favore della necessità di uno studio sistematico di robustezza dei prompt (Sezione 5.7).
+The picture is consistent with the hypothesis that the examples serve mostly the weaker model, but the data do not allow us to say so with certainty, because we used a single sample of examples. It should be noted that on the development set (50 sentences) Gemini seemed to improve by 2.3 points, while on the test set the gain is much smaller: 50 sentences are too few to choose between prompts. This is an argument for the need for a systematic study of prompt robustness (Section 5.7).
 
-## 5.4 Risultati per tipo
+## 5.4 Results by type
 
-| Sistema | Frasi | PER | LOC | ORG | MISC |
+| System | Sentences | PER | LOC | ORG | MISC |
 |---|---|---|---|---|---|
-| BERT ft WikiNEuRal (media 3 seed) | 500 | 0,984 | 0,980 | 0,972 | 0,882 |
-| BERT nickprock | 500 | 0,985 | 0,976 | 0,955 | 0,889 |
-| Gemini zero-shot | 500 | 0,981 | 0,927 | 0,893 | 0,636 |
-| Gemini few-shot | 500 | 0,981 | 0,938 | 0,893 | 0,654 |
-| BERT osiria | 500 | 0,971 | 0,875 | 0,753 | 0,714 |
-| Groq zero-shot | 300 | 0,962 | 0,906 | 0,840 | 0,515 |
-| Groq few-shot | 300 | 0,971 | 0,909 | 0,870 | 0,581 |
+| BERT ft WikiNEuRal (mean 3 seeds) | 500 | 0.984 | 0.980 | 0.972 | 0.882 |
+| BERT nickprock | 500 | 0.985 | 0.976 | 0.955 | 0.889 |
+| Gemini zero-shot | 500 | 0.981 | 0.927 | 0.893 | 0.636 |
+| Gemini few-shot | 500 | 0.981 | 0.938 | 0.893 | 0.654 |
+| BERT osiria | 500 | 0.971 | 0.875 | 0.753 | 0.714 |
+| Groq zero-shot | 300 | 0.962 | 0.906 | 0.840 | 0.515 |
+| Groq few-shot | 300 | 0.971 | 0.909 | 0.870 | 0.581 |
 
-<p class="didascalia"><b>Tabella 5.</b> F1 per tipo (match esatto). Gemini e i modelli supervisionati sono valutati sulle 500 frasi, Groq sulle prime 300.</p>
+<p class="didascalia"><b>Table 5.</b> F1 by type (exact match). Gemini and the supervised models are evaluated on the 500 sentences, Groq on the first 300.</p>
 
-PER è quasi risolto da tutti i sistemi (F1 tra 0,96 e 0,99). Il divario tra fine-tuning e prompting si apre su LOC (0,980 contro 0,927), su ORG (0,972 contro 0,893) e soprattutto su MISC (0,882 contro 0,636). Il fine-tuning non «sa più cose» sul mondo: ha imparato le **convenzioni di annotazione** del dataset, che sono la parte che un prompt non può trasmettere in poche righe.
+PER is almost solved by all systems (F1 between 0.96 and 0.99). The gap between fine-tuning and prompting opens on LOC (0.980 against 0.927), on ORG (0.972 against 0.893) and above all on MISC (0.882 against 0.636). Fine-tuning does not "know more" about the world: it has learned the **annotation conventions** of the dataset, which are the part a prompt cannot convey in a few lines.
 
-La differenza sta in MISC: tra gli LLM la precision su MISC è circa 0,44–0,60 (0,559 per Gemini zero-shot sulle 500 frasi, con recall 0,738), cioè gli LLM assegnano MISC molto più spesso del gold. `osiria` ha su ORG recall 0,909 ma precision 0,642: anche un modello supervisionato, se addestrato su convenzioni diverse, sbaglia il tipo nello stesso modo.
+The difference lies in MISC: among the LLMs the precision on MISC is about 0.44–0.60 (0.559 for Gemini zero-shot on the 500 sentences, with recall 0.738), that is, the LLMs assign MISC much more often than the gold. `osiria` has recall 0.909 but precision 0.642 on ORG: even a supervised model, if trained on different conventions, gets the type wrong in the same way.
 
-La media per tipo nasconde una variabilità diversa: su PER, LOC e ORG i tre seed variano di 0,002–0,004, su MISC di 0,011. Su MISC il divario rispetto a Gemini (circa 25 punti) resta comunque di un ordine di grandezza superiore alla variabilità tra seed.
+The mean by type hides a different variability: on PER, LOC and ORG the three seeds vary by 0.002–0.004, on MISC by 0.011. On MISC the gap with respect to Gemini (about 25 points) remains an order of magnitude larger than the variability between seeds.
 
-## 5.5 Curva di apprendimento
+## 5.5 Learning curve
 
-La curva misura l'F1 sul benchmark al crescere delle frasi di training, da 500 a 88.400, con tre seed per taglia e sottoinsiemi annidati (subset_seed 0). Lo scopo è rispondere a due domande: quante frasi annotate servono per raggiungere i sistemi a prompting, e dove la curva si satura.
+The curve measures F1 on the benchmark as the training sentences grow, from 500 to 88,400, with three seeds per size and nested subsets (subset_seed 0). The purpose is to answer two questions: how many annotated sentences are needed to reach the prompting systems, and where the curve saturates.
 
-Le taglie sono 500, 1.000, 2.000, 5.000, 10.000, 20.000, 44.000 e 88.400 frasi. Per ogni taglia addestriamo tre seed con lo stesso protocollo della Sezione 3.4 (4 epoche, early stopping patience 2 su 2.000 frasi di validazione), selezioniamo il checkpoint sulla validazione e valutiamo sul test 500. La validazione non viene mai usata per scegliere la taglia, solo per fermare l'addestramento: la curva è quindi una misura onesta di quanto il modello generalizza. Riportiamo media e deviazione standard tra seed, e confrontiamo la curva con tre linee orizzontali: Gemini zero-shot (0,903), Gemini few-shot (0,912) e `nickprock` (0,967).
+The sizes are 500, 1,000, 2,000, 5,000, 10,000, 20,000, 44,000 and 88,400 sentences. For each size we train three seeds with the same protocol as Section 3.4 (4 epochs, early stopping patience 2 on 2,000 validation sentences), select the checkpoint on validation and evaluate on the 500 test sentences. Validation is never used to choose the size, only to stop training: the curve is therefore an honest measure of how well the model generalises. We report mean and standard deviation between seeds, and compare the curve with three horizontal lines: Gemini zero-shot (0.903), Gemini few-shot (0.912) and `nickprock` (0.967).
 
 <figure>
-<img src="figura_curva_apprendimento.png" alt="Curva di apprendimento">
-<figcaption><b>Figura 1.</b> F1 sul benchmark di 500 frasi in funzione del numero di frasi di training (scala logaritmica), media ± deviazione standard su tre seed. Le linee orizzontali sono i riferimenti: Gemini zero-shot, Gemini few-shot e nickprock.</figcaption>
+<img src="figura_curva_apprendimento.png" alt="Learning curve">
+<figcaption><b>Figure 1.</b> F1 on the 500-sentence benchmark as a function of the number of training sentences (logarithmic scale), mean ± standard deviation over three seeds. The horizontal lines are the references: Gemini zero-shot, Gemini few-shot and nickprock.</figcaption>
 </figure>
 
-**Risultati.** La griglia completa comprende 23 run (le otto taglie × tre seed, meno il run a 88.400 del seed 0 già eseguito) e ha richiesto circa 2,5 ore di GPU, più della metà nelle due taglie finali. La Tabella 6 riporta media e deviazione standard tra seed.
+**Results.** The full grid comprises 23 runs (the eight sizes × three seeds, minus the 88,400 run of seed 0 already executed) and required about 2.5 hours of GPU, more than half of it in the two final sizes. Table 6 reports mean and standard deviation between seeds.
 
-| n_train | F1 val (media ± ds) | F1 test (media ± ds) | epoca migliore | tempo/run |
+| n_train | F1 val (mean ± sd) | F1 test (mean ± sd) | best epoch | time/run |
 |---|---|---|---|---|
-| 500 | 0,5543 ± 0,0109 | 0,5854 ± 0,0161 | 4 | ~1 min |
-| 1.000 | 0,7808 ± 0,0203 | 0,7969 ± 0,0071 | 4 | ~1,5 min |
-| 2.000 | 0,8834 ± 0,0064 | 0,8861 ± 0,0003 | 4 | ~1,5 min |
-| 5.000 | 0,9191 ± 0,0021 | 0,9249 ± 0,0018 | 4 | ~2 min |
-| 10.000 | 0,9285 ± 0,0004 | 0,9444 ± 0,0039 | 4 | ~3 min |
-| 20.000 | 0,9392 ± 0,0021 | 0,9538 ± 0,0031 | 4 | ~6 min |
-| 44.000 | 0,9485 ± 0,0024 | 0,9646 ± 0,0045 | 3–4 | ~12 min |
-| 88.400 | 0,9546 ± 0,0015 | 0,9695 ± 0,0025 | 4 | ~24 min |
+| 500 | 0.5543 ± 0.0109 | 0.5854 ± 0.0161 | 4 | ~1 min |
+| 1,000 | 0.7808 ± 0.0203 | 0.7969 ± 0.0071 | 4 | ~1.5 min |
+| 2,000 | 0.8834 ± 0.0064 | 0.8861 ± 0.0003 | 4 | ~1.5 min |
+| 5,000 | 0.9191 ± 0.0021 | 0.9249 ± 0.0018 | 4 | ~2 min |
+| 10,000 | 0.9285 ± 0.0004 | 0.9444 ± 0.0039 | 4 | ~3 min |
+| 20,000 | 0.9392 ± 0.0021 | 0.9538 ± 0.0031 | 4 | ~6 min |
+| 44,000 | 0.9485 ± 0.0024 | 0.9646 ± 0.0045 | 3–4 | ~12 min |
+| 88,400 | 0.9546 ± 0.0015 | 0.9695 ± 0.0025 | 4 | ~24 min |
 
-<p class="didascalia"><b>Tabella 6.</b> Curva di apprendimento: F1 su validazione (2.000 frasi) e test (500 frasi) per taglia di training, media ± deviazione standard su tre seed. La colonna «epoca migliore» riporta l'epoca scelta dall'early stopping (3 per il seed 0 a 44.000, 4 in tutti gli altri run).</p>
+<p class="didascalia"><b>Table 6.</b> Learning curve: F1 on validation (2,000 sentences) and test (500 sentences) per training size, mean ± standard deviation over three seeds. The "best epoch" column reports the epoch chosen by early stopping (3 for seed 0 at 44,000, 4 in all other runs).</p>
 
-La curva ha la forma attesa, con tre regimi ben distinti.
+The curve has the expected shape, with three clearly distinct regimes.
 
-**Il primo tratto è verticale.** Da 500 a 2.000 frasi l'F1 passa da 0,585 a 0,886, cioè +30 punti in tre raddoppi. A 500 frasi il modello ha visto in media poco più di un'entità per frase e la deviazione standard è massima (0,016): i tre seed danno 0,588, 0,568 e 0,600, quindi la scelta del seed pesa più di quanto peserà in tutto il resto della curva. A 2.000 frasi i tre seed danno 0,8859, 0,8862 e 0,8864: la deviazione standard crolla a 0,0003, ma è una coincidenza, non una legge. Con tre seed la stima della variabilità è essa stessa rumorosa, e il valore va letto come «a 2.000 frasi la variabilità è già piccola», non come «è nulla».
+**The first stretch is vertical.** From 500 to 2,000 sentences F1 goes from 0.585 to 0.886, that is +30 points in three doublings. At 500 sentences the model has seen on average little more than one entity per sentence and the standard deviation is at its maximum (0.016): the three seeds give 0.588, 0.568 and 0.600, so the choice of seed weighs more than it will over the rest of the curve. At 2,000 sentences the three seeds give 0.8859, 0.8862 and 0.8864: the standard deviation collapses to 0.0003, but this is a coincidence, not a law. With three seeds the estimate of variability is itself noisy, and the value should be read as "at 2,000 sentences variability is already small", not as "it is nil".
 
-**Il secondo tratto è quello che risponde alla domanda pratica.** Gemini zero-shot (0,903) viene superato tra 2.000 e 5.000 frasi, a circa 3.000; Gemini few-shot (0,912) a circa 3.700. Arrotondando, **bastano 3.000–4.000 frasi annotate per superare il prompting**, cioè il 3–4% del training set ufficiale. A 5.000 frasi l'F1 è 0,925 e a 10.000 è 0,944: il prompting è già stato superato di 2–3 punti.
+**The second stretch is the one that answers the practical question.** Gemini zero-shot (0.903) is overtaken between 2,000 and 5,000 sentences, at about 3,000; Gemini few-shot (0.912) at about 3,700. Rounding up, **3,000–4,000 annotated sentences are enough to beat prompting**, that is 3–4% of the official training set. At 5,000 sentences F1 is 0.925 and at 10,000 it is 0.944: prompting has already been overtaken by 2–3 points.
 
-**Il terzo tratto è la corsa verso `nickprock`.** A 20.000 frasi l'F1 è 0,954, ancora 1,3 punti sotto il modello pubblico; a 44.000 è 0,9646, a 0,2 punti e dentro l'incertezza tra seed; a 88.400 è 0,9695. L'incrocio nominale con `nickprock` cade intorno a 60.000 frasi, ma la differenza a 44.000 è già compatibile con la parità. Da 20.000 a 44.000 la curva guadagna 1,1 punti, da 44.000 a 88.400 solo 0,5: **il plateau è a circa 0,965–0,970 e si raggiunge con metà del dataset**. Raddoppiare i dati da 44.000 a 88.400 costa il doppio del tempo per run (24 minuti contro 12) per mezzo punto di F1.
+**The third stretch is the run towards `nickprock`.** At 20,000 sentences F1 is 0.954, still 1.3 points below the public model; at 44,000 it is 0.9646, 0.2 points away and within the uncertainty between seeds; at 88,400 it is 0.9695. The nominal crossing with `nickprock` falls around 60,000 sentences, but the difference at 44,000 is already compatible with parity. From 20,000 to 44,000 the curve gains 1.1 points, from 44,000 to 88,400 only 0.5: **the plateau is at about 0.965–0.970 and is reached with half of the dataset**. Doubling the data from 44,000 to 88,400 costs twice the time per run (24 minutes against 12) for half a point of F1.
 
-La distanza tra validazione e test è sistematica e vale 1,5–3 punti, sempre a favore del test. Non è un errore: il benchmark contiene solo frasi con almeno un'entità, mentre la validazione è un campione senza filtro e quindi include frasi facili senza entità. È la ragione per cui tutte le decisioni di modello sono prese sulla validazione e il test serve solo a misurare: se avessimo selezionato sul test, l'F1 riportato sarebbe ottimistico della stessa quantità.
+The distance between validation and test is systematic and amounts to 1.5–3 points, always in favour of the test set. It is not an error: the benchmark contains only sentences with at least one entity, while validation is an unfiltered sample and therefore includes easy sentences without entities. This is why all model decisions are made on validation and the test set is used only to measure: had we selected on the test set, the reported F1 would be optimistic by the same amount.
 
-Un limite della curva va dichiarato: gli iperparametri sono fissi per tutte le taglie. È la scelta corretta per confrontare le taglie, perché cambiare learning rate o numero di epoche per taglia renderebbe la curva una collezione di modelli diversi; ma penalizza le taglie piccole, che con un learning rate più alto o più epoche potrebbero fare meglio. La curva va quindi letta come un limite inferiore della qualità ottenibile con n frasi, non come la qualità ottimale per ogni n.
+One limitation of the curve must be declared: the hyperparameters are fixed for all sizes. This is the right choice for comparing sizes, because changing the learning rate or the number of epochs per size would make the curve a collection of different models; but it penalises small sizes, which with a higher learning rate or more epochs might do better. The curve should therefore be read as a lower bound on the quality achievable with n sentences, not as the optimal quality for every n.
 
-## 5.6 Confronto tra encoder (XLM-RoBERTa)
+## 5.6 Encoder comparison (XLM-RoBERTa)
 
-Il confronto tra famiglie di modelli è confuso dal fatto che i due approcci usano modelli diversi. Per separare l'effetto del **paradigma** da quello del **singolo encoder**, ripetiamo il fine-tuning con **XLM-RoBERTa** (`xlm-roberta-base`) [Conneau et al., 2020], un modello multilingue con architettura RoBERTa e tokenizer SentencePiece. L'esperimento non cambia dati, iperparametri, seed né protocollo di valutazione: cambia solo il modello di partenza.
+The comparison between model families is confounded by the fact that the two approaches use different models. To separate the effect of the **paradigm** from that of the **single encoder**, we repeat fine-tuning with **XLM-RoBERTa** (`xlm-roberta-base`) [Conneau et al., 2020], a multilingual model with RoBERTa architecture and SentencePiece tokenizer. The experiment changes neither data, hyperparameters, seeds nor evaluation protocol: only the starting model changes.
 
-L'ipotesi da testare è che il vantaggio del fine-tuning non dipenda da `dbmdz/bert-base-italian-cased`. Se XLM-RoBERTa ottiene un F1 simile, il risultato è robusto al modello; se ottiene molto meno, il confronto con il prompting va letto come il confronto tra una specifica pipeline e i LLM, non tra due paradigmi. Il tokenizer diverso (prefissi `▁`, subword più granulari, assenza di `token_type_ids`) richiede di verificare l'allineamento parola-subword prima di addestrare: il nostro `addestra_ft.py` gestisce già l'assenza di `token_type_ids` nel collatore.
+The hypothesis to test is that the advantage of fine-tuning does not depend on `dbmdz/bert-base-italian-cased`. If XLM-RoBERTa obtains a similar F1, the result is robust to the model; if it obtains much less, the comparison with prompting should be read as the comparison between a specific pipeline and LLMs, not between two paradigms. The different tokenizer (`▁` prefixes, more granular subwords, absence of `token_type_ids`) requires checking word–subword alignment before training: our `addestra_ft.py` already handles the absence of `token_type_ids` in the collator.
 
-**Risultati.** Due run (seed 0 e 1) sulla taglia piena, con lo stesso protocollo. La Tabella 7 riporta le metriche.
+**Results.** Two runs (seed 0 and 1) on the full size, with the same protocol. Table 7 reports the metrics.
 
-| Sistema | P | R | F1 esatto | F1 senza MISC | F1 parziale | F1 solo confini |
+| System | P | R | F1 exact | F1 without MISC | F1 partial | F1 boundaries only |
 |---|---|---|---|---|---|---|
-| BERT ft (media 3 seed) | 0,971 | 0,968 | **0,970&nbsp;±&nbsp;0,0025** | 0,981 | 0,978 | 0,980 |
-| XLM-RoBERTa (seed 0) | 0,955 | 0,959 | 0,957 | 0,967 | 0,970 | 0,974 |
-| XLM-RoBERTa (seed 1) | 0,942 | 0,955 | 0,948 | 0,961 | 0,966 | 0,966 |
-| XLM-RoBERTa (media ± ds) | 0,948&nbsp;±&nbsp;0,009 | 0,957&nbsp;±&nbsp;0,003 | **0,952&nbsp;±&nbsp;0,006** | 0,964&nbsp;±&nbsp;0,005 | 0,968&nbsp;±&nbsp;0,003 | 0,970&nbsp;±&nbsp;0,006 |
+| BERT ft (mean 3 seeds) | 0.971 | 0.968 | **0.970&nbsp;±&nbsp;0.0025** | 0.981 | 0.978 | 0.980 |
+| XLM-RoBERTa (seed 0) | 0.955 | 0.959 | 0.957 | 0.967 | 0.970 | 0.974 |
+| XLM-RoBERTa (seed 1) | 0.942 | 0.955 | 0.948 | 0.961 | 0.966 | 0.966 |
+| XLM-RoBERTa (mean ± sd) | 0.948&nbsp;±&nbsp;0.009 | 0.957&nbsp;±&nbsp;0.003 | **0.952&nbsp;±&nbsp;0.006** | 0.964&nbsp;±&nbsp;0.005 | 0.968&nbsp;±&nbsp;0.003 | 0.970&nbsp;±&nbsp;0.006 |
 
-<p class="didascalia"><b>Tabella 7.</b> Confronto tra encoder: <code>dbmdz/bert-base-italian-cased</code> (3 seed) e <code>xlm-roberta-base</code> (2 seed), stessa procedura e stessi dati.</p>
+<p class="didascalia"><b>Table 7.</b> Encoder comparison: <code>dbmdz/bert-base-italian-cased</code> (3 seeds) and <code>xlm-roberta-base</code> (2 seeds), same procedure and same data.</p>
 
 <figure>
-<img src="figura_encoder.png" alt="Confronto encoder">
-<figcaption><b>Figura 2.</b> F1 esatto sul benchmark di 500 frasi per i due encoder. I punti sono i singoli seed, le barre la media ± deviazione standard; la linea tratteggiata è <code>nickprock</code> (0,967). Asse verticale troncato a 0,93.</figcaption>
+<img src="figura_encoder.png" alt="Encoder comparison">
+<figcaption><b>Figure 2.</b> Exact F1 on the 500-sentence benchmark for the two encoders. Points are individual seeds, bars are mean ± standard deviation; the dashed line is <code>nickprock</code> (0.967). Vertical axis truncated at 0.93.</figcaption>
 </figure>
 
-XLM-RoBERTa ottiene **0,9524 ± 0,0061**, cioè **1,7 punti sotto** il BERT italiano (differenza +1,7 a favore del BERT, intervallo [+0,6; +3,0]) e **1,5 punti sotto** `nickprock` [−2,8; −0,2]. Resta però sopra tutti i sistemi a prompting: **+4,9** su Gemini zero-shot [+2,9; +7,0], **+4,0** su few-shot [+2,0; +5,9] e **+7,6** su `osiria` [+5,5; +10,0].
+XLM-RoBERTa obtains **0.9524 ± 0.0061**, that is **1.7 points below** the Italian BERT (difference +1.7 in favour of BERT, interval [+0.6; +3.0]) and **1.5 points below** `nickprock` [−2.8; −0.2]. It remains, however, above all prompting systems: **+4.9** on Gemini zero-shot [+2.9; +7.0], **+4.0** on few-shot [+2.0; +5.9] and **+7.6** on `osiria` [+5.5; +10.0].
 
-Il risultato falsifica in parte l'ipotesi di partenza, e va detto con chiarezza: **il vantaggio del fine-tuning non è interamente un effetto del paradigma, una parte dipende dall'encoder**. Il paradigma supervisionato resta superiore al prompting anche con XLM-RoBERTa, ma il margine si riduce, e senza MISC il vantaggio su Gemini few-shot scende a +1,2 punti [−0,3; +2,8], non significativo. Il confronto principale va quindi letto come il confronto tra **due pipeline** (un BERT italiano addestrato in-domain contro LLM guidati da prompt), non come una misura pura di «supervisionato contro prompting».
+The result partly falsifies the initial hypothesis, and it must be stated clearly: **the advantage of fine-tuning is not entirely an effect of the paradigm, part of it depends on the encoder**. The supervised paradigm remains superior to prompting even with XLM-RoBERTa, but the margin shrinks, and without MISC the advantage over Gemini few-shot falls to +1.2 points [−0.3; +2.8], not significant. The main comparison should therefore be read as the comparison between **two pipelines** (an Italian BERT trained in-domain against prompt-guided LLMs), not as a pure measure of "supervised against prompting".
 
-Perché XLM-RoBERTa vada peggio non è separabile con i dati disponibili, ma tre ipotesi sono plausibili. (i) Il pre-training multilingue distribuisce la capacità su un centinaio di lingue, mentre `dbmdz` è addestrato solo su italiano. (ii) Il tokenizer SentencePiece con 250.000 unità segmenta diversamente le parole italiane e cambia la granularità delle rappresentazioni. (iii) Il protocollo è stato tenuto identico per isolare il modello, ma XLM-RoBERTa ha 278M parametri contro 110M e potrebbe richiedere un learning rate o un numero di epoche diverso: la validazione è ancora al massimo all'ultima epoca (0,9498 e 0,9503), quindi non c'è saturazione e l'addestramento non è stato ottimizzato per questo modello. La scelta di non ottimizzarlo è corretta per il confronto, ma rende 0,952 un **limite inferiore** della qualità ottenibile con XLM-RoBERTa.
+Why XLM-RoBERTa does worse cannot be separated with the available data, but three hypotheses are plausible. (i) Multilingual pre-training distributes capacity over about a hundred languages, whereas `dbmdz` is trained on Italian only. (ii) The SentencePiece tokenizer with 250,000 units segments Italian words differently and changes the granularity of the representations. (iii) The protocol was kept identical to isolate the model, but XLM-RoBERTa has 278M parameters against 110M and might require a different learning rate or number of epochs: validation is still at its maximum at the last epoch (0.9498 and 0.9503), so there is no saturation and training was not optimised for this model. The choice not to optimise it is correct for the comparison, but it makes 0.952 a **lower bound** on the quality achievable with XLM-RoBERTa.
 
-Il divario per tipo si concentra su ORG (0,918 contro 0,972) e LOC (0,963 contro 0,980); su PER (0,976 contro 0,984) e MISC (0,868 contro 0,882) è inferiore al punto e mezzo. Con 77 entità ORG per seed, però, la differenza per tipo è rumorosa e va letta come indizio.
+The gap by type is concentrated on ORG (0.918 against 0.972) and LOC (0.963 against 0.980); on PER (0.976 against 0.984) and MISC (0.868 against 0.882) it is below one and a half points. With 77 ORG entities per seed, however, the per-type difference is noisy and should be read as an indication.
 
-Un dettaglio tecnico che vale la pena dichiarare: XLM-RoBERTa non entra negli 8 GB della GPU con batch 32, quindi è stato addestrato con micro-batch 8 e accumulo del gradiente su 4 passi. Il batch effettivo resta 32 e lo schedule (learning rate, warmup, epoche) è identico a quello del BERT; cambia solo il modo in cui la memoria viene usata, non l'ottimizzazione.
+One technical detail worth declaring: XLM-RoBERTa does not fit in the 8 GB of the GPU with batch 32, so it was trained with micro-batch 8 and gradient accumulation over 4 steps. The effective batch remains 32 and the schedule (learning rate, warmup, epochs) is identical to that of BERT; only the way memory is used changes, not the optimisation.
 
-## 5.7 Robustezza dei prompt
+## 5.7 Prompt robustness
 
-Tutti i risultati di prompting delle sezioni precedenti si riferiscono a un solo prompt per configurazione, scritto da noi e congelato prima del test, e a un solo campione di esempi. Una parte del divario dal fine-tuning potrebbe quindi dipendere da una formulazione sfortunata. Per misurarlo valutiamo alcune varianti sulle prime 300 frasi del benchmark, con gli stessi modelli, la stessa temperatura (0), gli stessi otto esempi e la stessa procedura di allineamento e valutazione:
+All prompting results in the previous sections refer to a single prompt per configuration, written by us and frozen before the test, and to a single sample of examples. Part of the gap with fine-tuning could therefore depend on an unfortunate formulation. To measure it we evaluate some variants on the first 300 sentences of the benchmark, with the same models, the same temperature (0), the same eight examples and the same alignment and evaluation procedure:
 
-- tre **parafrasi** del prompt zero-shot: definizioni più estese e ordine dei tipi diverso (parafrasi 1), stile istruzionale con esempi dentro la definizione dei tipi (parafrasi 2), prompt minimo (parafrasi 3);
-- il **formato di output**: JSON indentato su più righe al posto dell'array compatto, in zero-shot e in few-shot;
-- l'**ordine degli esempi**: gli stessi otto esempi mescolati (seed 999) al posto dell'ordine originale, che li presenta due per tipo nell'ordine PER, LOC, ORG, MISC;
-- una **ripetizione** identica del prompt few-shot originale, per stimare quanto cambia il risultato tra due esecuzioni dello stesso prompt a temperatura 0.
+- three **paraphrases** of the zero-shot prompt: longer definitions and a different order of the types (paraphrase 1), instructional style with examples inside the definition of the types (paraphrase 2), minimal prompt (paraphrase 3);
+- the **output format**: indented multi-line JSON instead of the compact array, in zero-shot and in few-shot;
+- the **order of the examples**: the same eight examples shuffled (seed 999) instead of the original order, which presents them two per type in the order PER, LOC, ORG, MISC;
+- an identical **repetition** of the original few-shot prompt, to estimate how much the result changes between two runs of the same prompt at temperature 0.
 
-I testi sono in `src/prompt_variants.json` e `src/prompts.py`; il riepilogo si ricalcola con `src/riassumi_varianti.py`.
+The texts are in `src/prompt_variants.json` and `src/prompts.py`; the summary is recomputed with `src/riassumi_varianti.py`.
 
-Per ogni configurazione misuriamo la **dispersione tra formulazioni**, cioè la differenza tra l'F1 più alto e il più basso, e la confrontiamo con due riferimenti calcolati sulle stesse 300 frasi: la deviazione standard tra i tre seed del BERT fine-tuned (0,974, 0,964 e 0,972, quindi circa 0,005) e il divario tra il BERT (media 0,970) e il miglior prompt (Gemini few-shot, 0,903), cioè 0,067. Se la dispersione resta sotto 0,01 la formulazione non spiega il divario; tra 0,01 e 0,03 una parte del divario dipende dal prompt e va dichiarata; oltre 0,05 il confronto principale va ridimensionato. Ogni variante è inoltre confrontata con il prompt base della stessa configurazione con il bootstrap accoppiato della Sezione 4.2.
+For each configuration we measure the **dispersion across formulations**, that is the difference between the highest and the lowest F1, and we compare it with two references computed on the same 300 sentences: the standard deviation across the three fine-tuned BERT seeds (0.974, 0.964 and 0.972, hence about 0.005) and the gap between BERT (mean 0.970) and the best prompt (Gemini few-shot, 0.903), that is 0.067. If the dispersion stays below 0.01 the formulation does not explain the gap; between 0.01 and 0.03 part of the gap depends on the prompt and must be declared; above 0.05 the main comparison must be resized. Each variant is also compared with the base prompt of the same configuration with the paired bootstrap of Section 4.2.
 
-| Variante | Gemini zero-shot | Gemini few-shot | Groq zero-shot | Groq few-shot |
+| Variant | Gemini zero-shot | Gemini few-shot | Groq zero-shot | Groq few-shot |
 |---|---|---|---|---|
-| Base (originale) | 0,898 | 0,903 | 0,866 | 0,886 |
-| Parafrasi 1 | 0,885 | – | 0,872 | – |
-| Parafrasi 2 | 0,900 | – | 0,883 | – |
-| Parafrasi 3 | – | – | 0,844 | – |
-| Ordine esempi 1 (ripetizione del base) | – | – | – | – |
-| Ordine esempi 2 | – | – | – | – |
-| Formato pretty | – | – | 0,875 | – |
+| Base (original) | 0.898 | 0.903 | 0.866 | 0.886 |
+| Paraphrase 1 | 0.885 | – | 0.872 | – |
+| Paraphrase 2 | 0.900 | – | 0.883 | – |
+| Paraphrase 3 | – | – | 0.844 | – |
+| Example order 1 (repetition of base) | – | – | – | – |
+| Example order 2 | – | – | – | – |
+| Pretty format | – | – | 0.875 | – |
 
-<p class="didascalia"><b>Tabella 8.</b> F1 esatto per variante di prompt sulle prime 300 frasi. La riga «Base» riporta i valori della Tabella 4. «–»: variante non prevista o non eseguita per i limiti di quota. La ripetizione del base usa lo stesso prompt few-shot e misura la variabilità tra due esecuzioni.</p>
+<p class="didascalia"><b>Table 8.</b> Exact F1 per prompt variant on the first 300 sentences. The "Base" row reports the values of Table 4. "–": variant not planned or not executed because of quota limits. The base repetition uses the same few-shot prompt and measures the variability between two runs.</p>
 
-Con Groq zero-shot le cinque formulazioni (prompt base, tre parafrasi, JSON indentato) vanno da 0,844 a 0,883: la dispersione è 0,039, otto volte la variabilità tra seed del BERT e più della metà del divario dal fine-tuning. Supera quindi la fascia da dichiarare, ma resta sotto la soglia di 0,05 oltre la quale il confronto andrebbe ridimensionato. Le differenze dimostrabili dal prompt base sono due e vanno in versi opposti: la parafrasi 2 guadagna 1,7 punti (intervallo [+0,2; +3,4]), il prompt minimo della parafrasi 3 ne perde 2,2 ([−3,8; −0,7]); la parafrasi 1 (+0,6 [−0,5; +1,6]) e il JSON indentato (+0,9 [−0,4; +2,3]) restano entro il margine di incertezza. Con Gemini zero-shot, sulle tre formulazioni finora complete, la dispersione è 0,015: la parafrasi 1 perde 1,4 punti ([−2,4; −0,4]) e la parafrasi 2 è pari al prompt base (+0,1 [−0,9; +1,2]). La dispersione misura soprattutto quanto si perde con un prompt più povero o meno preciso. Per il divario conta invece quanto si guadagna con uno migliore, e il guadagno massimo è di 1,7 punti con Groq e nullo con Gemini: la formulazione migliore resta a 7 punti dal BERT con Gemini (0,900) e a quasi 9 con Groq (0,883). Il prompt conta, più di quanto mostrerebbe l'intervallo di una singola run, ma nessuna formulazione si avvicina al fine-tuning. **[DA COMPLETARE quando finiscono la parafrasi 3 di Gemini e la ripetizione: dispersione finale di Gemini ed esito della ripetizione.]**
+With Groq zero-shot the five formulations (base prompt, three paraphrases, indented JSON) range from 0.844 to 0.883: the dispersion is 0.039, eight times the variability across BERT seeds and more than half of the gap with fine-tuning. It thus exceeds the band that must be declared, but remains below the 0.05 threshold beyond which the comparison should be resized. The differences demonstrable from the base prompt are two and go in opposite directions: paraphrase 2 gains 1.7 points (interval [+0.2; +3.4]), the minimal prompt of paraphrase 3 loses 2.2 ([−3.8; −0.7]); paraphrase 1 (+0.6 [−0.5; +1.6]) and the indented JSON (+0.9 [−0.4; +2.3]) remain within the margin of uncertainty. With Gemini zero-shot, on the three formulations complete so far, the dispersion is 0.015: paraphrase 1 loses 1.4 points ([−2.4; −0.4]) and paraphrase 2 is on a par with the base prompt (+0.1 [−0.9; +1.2]). Dispersion mostly measures how much is lost with a poorer or less precise prompt. What matters for the gap, however, is how much is gained with a better one, and the maximum gain is 1.7 points with Groq and zero with Gemini: the best formulation remains 7 points away from BERT with Gemini (0.900) and almost 9 with Groq (0.883). The prompt matters, more than the interval of a single run would show, but no formulation comes close to fine-tuning. **[TO BE COMPLETED when Gemini paraphrase 3 and the repetition finish: final Gemini dispersion and outcome of the repetition.]**
 
-Le formulazioni non cambiano solo il modello, ma anche ciò che l'allineatore riesce a recuperare. Le parafrasi 1 e 3 non chiedono di riportare il testo «esatto come compare nella frase»: con Groq le entità scartate perché assenti dalla frase passano da 2 a 11 con la parafrasi 1 e a 18 con il prompt minimo, su 650–690 predette (6 con la parafrasi 2, 4 con il JSON indentato), mentre quelle scartate perché sovrapposte restano tra 7 e 10 in tutte le varianti. Con Gemini l'effetto è più piccolo: le assenti passano da 3 a 6 con la parafrasi 1 e a 4 con la parafrasi 2. Una parte delle differenze tra varianti è quindi un effetto della conversione dell'output in tag, non della capacità del modello di riconoscere le entità.
+Formulations change not only the model, but also what the aligner manages to recover. Paraphrases 1 and 3 do not ask to report the text "exactly as it appears in the sentence": with Groq the entities discarded because absent from the sentence go from 2 to 11 with paraphrase 1 and to 18 with the minimal prompt, out of 650–690 predicted (6 with paraphrase 2, 4 with the indented JSON), while those discarded because overlapping remain between 7 and 10 in all variants. With Gemini the effect is smaller: the absent ones go from 3 to 6 with paraphrase 1 and to 4 with paraphrase 2. Part of the differences between variants is therefore an effect of converting the output into tags, not of the model's ability to recognise entities.
 
-L'esperimento ha limiti precisi. Le varianti sono state scritte da noi, come il prompt originale, e non coprono lo spazio delle formulazioni possibili; cambia l'ordine degli esempi ma non la loro scelta, quindi resta un solo campione di esempi. La robustezza è misurata soprattutto sullo zero-shot: le parafrasi riguardano solo quel prompt, e per il few-shot le varianti eseguite sono poche. Le 300 frasi danno intervalli di confidenza larghi, entro cui differenze inferiori al punto non sono distinguibili; ogni variante è eseguita una sola volta, salvo la ripetizione del base, e non tutte le combinazioni sono state eseguite per i limiti di quota. Infine, le varianti sono state eseguite a dicembre e le run base a inizio ottobre: un aggiornamento del modello dal lato del fornitore si confonderebbe con l'effetto della formulazione, ed è un'altra ragione per cui la ripetizione del base è inclusa.
+The experiment has precise limits. The variants were written by us, like the original prompt, and do not cover the space of possible formulations; the order of the examples changes but not their choice, so there is still a single sample of examples. Robustness is measured mostly on zero-shot: the paraphrases concern only that prompt, and for few-shot the variants executed are few. The 300 sentences give wide confidence intervals, within which differences below one point are not distinguishable; each variant is run once, except for the base repetition, and not all combinations were executed because of quota limits. Finally, the variants were run in December and the base runs in early October: a model update on the provider side would be confused with the effect of the formulation, and this is another reason why the base repetition is included.
 
-## 5.8 Costi
+## 5.8 Costs
 
-| Sistema | Token di prompt | Token di risposta | Tempo per una run |
+| System | Prompt tokens | Response tokens | Time per run |
 |---|---|---|---|
-| BERT ft (training) | – | – | ~25 min su RTX 4060 |
-| BERT ft (inferenza) | – | – | ~40 s su CPU per 500 frasi, nessuna quota |
-| Gemini zero-shot | 226 | 25 | ~40 min per 500 frasi (15 richieste al minuto) |
-| Gemini few-shot | 571 | 25 | ~40 min per 500 frasi (15 richieste al minuto) |
-| Groq zero-shot | 300 | 78 | ~25 min per 300 frasi |
-| Groq few-shot | 639 | 77 | ~40 min per 300 frasi (pausa di 7 s), ma ~215.000 token: più della quota giornaliera |
+| BERT ft (training) | – | – | ~25 min on RTX 4060 |
+| BERT ft (inference) | – | – | ~40 s on CPU for 500 sentences, no quota |
+| Gemini zero-shot | 226 | 25 | ~40 min for 500 sentences (15 requests per minute) |
+| Gemini few-shot | 571 | 25 | ~40 min for 500 sentences (15 requests per minute) |
+| Groq zero-shot | 300 | 78 | ~25 min for 300 sentences |
+| Groq few-shot | 639 | 77 | ~40 min for 300 sentences (7 s pause), but ~215,000 tokens: more than the daily quota |
 
-<p class="didascalia"><b>Tabella 9.</b> Costi indicativi. Il fine-tuning ha un costo iniziale ma l'inferenza è locale, gratuita e riproducibile; il prompting ha costo zero di addestramento ma dipende da quote e da un servizio esterno.</p>
+<p class="didascalia"><b>Table 9.</b> Indicative costs. Fine-tuning has an initial cost but inference is local, free and reproducible; prompting has zero training cost but depends on quotas and on an external service.</p>
 
-Per Gemini il few-shot più che raddoppia i token del prompt per un guadagno inferiore a un punto. Per Groq i token di risposta sono più del triplo, probabilmente perché includono il ragionamento del modello (non l'abbiamo verificato). I modelli BERT elaborano le 500 frasi in circa 40 secondi su CPU, senza quote né costi; con il livello gratuito una run di Gemini richiede invece circa 40 minuti per il limite di richieste al minuto, e una run few-shot di Groq supera da sola la quota giornaliera di token. Il confronto economico va però letto con attenzione: il costo del fine-tuning include le ore di annotazione, che nel nostro caso sono gratuite perché il dataset esiste già; in un dominio nuovo sarebbero la voce principale.
+For Gemini few-shot more than doubles the prompt tokens for a gain below one point. For Groq the response tokens are more than triple, probably because they include the model's reasoning (we did not verify this). BERT models process the 500 sentences in about 40 seconds on CPU, with no quotas or costs; on the free tier a Gemini run instead requires about 40 minutes because of the requests-per-minute limit, and a Groq few-shot run alone exceeds the daily token quota. The economic comparison must however be read with care: the cost of fine-tuning includes the hours of annotation, which in our case are free because the dataset already exists; in a new domain they would be the main item.
 
-# 6. Analisi degli errori
+# 6. Error analysis
 
-## 6.1 Categorie di errore
+## 6.1 Error categories
 
-Ogni entità predetta (dopo l'allineamento) viene confrontata con il gold e classificata come: corretta; in più (nessuna entità del gold si sovrappone); tipo sbagliato (stessi confini, tipo diverso); confini sbagliati (stesso tipo, confini diversi ma sovrapposti); confini e tipo sbagliati. Le entità del gold senza alcuna predizione sovrapposta sono contate come mancanti. Abbiamo applicato l'analisi a Gemini (zero-shot e few-shot, 500 frasi), a Groq zero-shot (300 frasi) e ai tre modelli supervisionati (500 frasi).
+Every predicted entity (after alignment) is compared with the gold and classified as: correct; spurious (no gold entity overlaps); wrong type (same boundaries, different type); wrong boundaries (same type, different but overlapping boundaries); wrong boundaries and type. Gold entities with no overlapping prediction are counted as missing. We applied the analysis to Gemini (zero-shot and few-shot, 500 sentences), to Groq zero-shot (300 sentences) and to the three supervised models (500 sentences).
 
-| Categoria | BERT ft (500) | nickprock (500) | Gemini zero (500) | Gemini few (500) | Groq zero (300) | osiria (500) |
+| Category | BERT ft (500) | nickprock (500) | Gemini zero (500) | Gemini few (500) | Groq zero (300) | osiria (500) |
 |---|---|---|---|---|---|---|
-| Predizioni corrette | 984 | 979 | 933 | 938 | 540 | 910 |
-| Tipo sbagliato (stessi confini) | 9 | 12 | 34 | 32 | 31 | 31 |
-| Confini sbagliati (stesso tipo) | 8 | 9 | 23 | 22 | 18 | 51 |
-| Confini e tipo sbagliati | 3 | 3 | 7 | 7 | 8 | 10 |
-| In più (nessuna entità gold sovrapposta) | 7 | 7 | 55 | 43 | 40 | 60 |
-| Entità gold mancanti | 6 | 6 | 10 | 8 | 9 | 6 |
+| Correct predictions | 984 | 979 | 933 | 938 | 540 | 910 |
+| Wrong type (same boundaries) | 9 | 12 | 34 | 32 | 31 | 31 |
+| Wrong boundaries (same type) | 8 | 9 | 23 | 22 | 18 | 51 |
+| Wrong boundaries and type | 3 | 3 | 7 | 7 | 8 | 10 |
+| Spurious (no overlapping gold entity) | 7 | 7 | 55 | 43 | 40 | 60 |
+| Missing gold entities | 6 | 6 | 10 | 8 | 9 | 6 |
 
-<p class="didascalia"><b>Tabella 10.</b> Categorie di errore. Per Gemini e Groq sono escluse le entità scartate dall'allineamento (4 per Gemini zero-shot, 2 per Gemini few-shot, 10 per Groq).</p>
+<p class="didascalia"><b>Table 10.</b> Error categories. For Gemini and Groq, entities discarded by alignment are excluded (4 for Gemini zero-shot, 2 for Gemini few-shot, 10 for Groq).</p>
 
 <figure>
-<img src="figura_errori.png" alt="Categorie di errore per sistema">
-<figcaption><b>Figura 3.</b> Composizione percentuale delle voci classificate per sistema. La parte verde è la quota di entità corrette; le altre componenti sono le categorie di errore. I sistemi a prompting producono molte più entità «in più» e molti più errori di tipo; il nostro modello e <code>nickprock</code> hanno un profilo quasi identico, mentre <code>osiria</code> si avvicina ai sistemi a prompting per numero di entità in più.</figcaption>
+<img src="figura_errori.png" alt="Error categories per system">
+<figcaption><b>Figure 3.</b> Percentage composition of the classified items per system. The green part is the share of correct entities; the other components are the error categories. Prompting systems produce many more spurious entities and many more type errors; our model and <code>nickprock</code> have a nearly identical profile, while <code>osiria</code> approaches the prompting systems in the number of spurious entities.</figcaption>
 </figure>
 
-Il profilo del nostro modello è quasi sovrapposto a quello di `nickprock`: stesse quantità, stesse categorie. È un indizio forte del fatto che i due modelli hanno appreso le stesse convenzioni del gold. Gli errori residui sono pochi e concentrati in casi ambigui: «Regan» e «RAM» annotati come MISC ma predetti come PER o ORG, «Sky» come ORG invece di MISC, e alcuni confini discutibili («Port-Cros ?» con il punto interrogativo incluso, «Maine e Loira» invece di «Maine»).
+The profile of our model is almost superimposed on that of `nickprock`: same quantities, same categories. This is strong evidence that the two models learned the same conventions of the gold. The residual errors are few and concentrated in ambiguous cases: "Regan" and "RAM" annotated as MISC but predicted as PER or ORG, "Sky" as ORG instead of MISC, and some debatable boundaries ("Port-Cros ?" with the question mark included, "Maine e Loira" instead of "Maine").
 
-Le confusioni di tipo più frequenti sono: per Gemini zero-shot LOC predetto come MISC (13 casi), LOC come ORG (8), MISC come ORG (5) e PER come MISC (3); per Gemini few-shot LOC come MISC (11), MISC come ORG (7) e LOC come ORG (6); per Groq LOC come MISC (13), LOC come ORG (4), MISC come PER (3) e MISC come ORG (3); per `osiria` LOC come MISC (9) e ORG come MISC (5); per `nickprock` i casi sono pochi (12 in tutto), con MISC confuso con ORG (3) e con PER (2). Tranne che per `nickprock`, l'errore di tipo più frequente è un luogo del gold predetto come MISC.
+The most frequent type confusions are: for Gemini zero-shot LOC predicted as MISC (13 cases), LOC as ORG (8), MISC as ORG (5) and PER as MISC (3); for Gemini few-shot LOC as MISC (11), MISC as ORG (7) and LOC as ORG (6); for Groq LOC as MISC (13), LOC as ORG (4), MISC as PER (3) and MISC as ORG (3); for `osiria` LOC as MISC (9) and ORG as MISC (5); for `nickprock` the cases are few (12 in total), with MISC confused with ORG (3) and with PER (2). Except for `nickprock`, the most frequent type error is a gold location predicted as MISC.
 
-Per Gemini il few-shot riduce soprattutto le entità in più (da 55 a 43) e, in misura minore, quelle mancanti (da 10 a 8) e gli errori di tipo (da 34 a 32), con 5 predizioni corrette in più (da 933 a 938). La confusione LOC verso MISC scende da 13 a 11 casi e LOC verso ORG da 8 a 6, ma MISC verso ORG sale da 5 a 7. È coerente con un effetto limitato degli esempi, che scoraggiano una parte delle entità non richieste senza correggere le differenze di convenzione. Non abbiamo testato queste differenze con il bootstrap.
+For Gemini few-shot mainly reduces spurious entities (from 55 to 43) and, to a lesser extent, missing ones (from 10 to 8) and type errors (from 34 to 32), with 5 more correct predictions (from 933 to 938). The LOC-to-MISC confusion falls from 13 to 11 cases and LOC-to-ORG from 8 to 6, but MISC-to-ORG rises from 5 to 7. This is consistent with a limited effect of the examples, which discourage some of the unrequested entities without correcting the differences in convention. We did not test these differences with the bootstrap.
 
-La tabella si riferisce al seed 0; i seed 1 e 2 hanno lo stesso profilo con piccole oscillazioni: corrette 980–984, tipo sbagliato 9–13, confini sbagliati 8–10, confini e tipo 2–3, entità in più 6–7, entità mancanti 6–8. La differenza di cinque entità corrette tra il seed 0 (984) e i seed 1 e 2 (980) è dello stesso ordine della differenza tra seed e `nickprock`, e conferma che il confronto tra i due modelli va letto come una parità. I profili qualitativi (quasi nessuna entità in più, pochi errori di tipo e di confine) sono identici nei tre seed.
+The table refers to seed 0; seeds 1 and 2 have the same profile with small oscillations: correct 980–984, wrong type 9–13, wrong boundaries 8–10, boundaries and type 2–3, spurious entities 6–7, missing entities 6–8. The difference of five correct entities between seed 0 (984) and seeds 1 and 2 (980) is of the same order as the difference between seeds and `nickprock`, and confirms that the comparison between the two models should be read as parity. The qualitative profiles (almost no spurious entities, few type and boundary errors) are identical across the three seeds.
 
-## 6.2 Errori degli LLM
+## 6.2 LLM errors
 
-Gli errori degli LLM che abbiamo osservato (Gemini e Groq sul test, Gemini sul set di sviluppo) si raggruppano in tre famiglie.
+The LLM errors we observed (Gemini and Groq on the test set, Gemini on the development set) fall into three families.
 
-**Troppi MISC su parole comuni.** Nei casi «in più» compaiono parole come «visigota», «settimana santa», «clinamen», «anagrafe pubblica degli eletti», «Coniche», e «papa» etichettato PER. Sono in gran parte nomi comuni o aggettivi: errori plausibili del modello, che spiegano la bassa precision su MISC (Sezione 5.4). Non possiamo escludere che alcune siano entità legittime non annotate dal gold, perché non abbiamo classificato a mano questi casi.
+**Too many MISC on common words.** Among the spurious cases appear words such as "visigota", "settimana santa", "clinamen", "anagrafe pubblica degli eletti", "Coniche", and "papa" labelled PER. They are largely common nouns or adjectives: plausible model errors, which explain the low precision on MISC (Section 5.4). We cannot exclude that some are legitimate entities not annotated by the gold, because we did not manually classify these cases.
 
-**Convenzioni di confine e titoli.** Il gold include talvolta il prefisso e talvolta no. Il modello restituisce «Clearwell» dove il gold ha «castello di Clearwell», «Nanchino» (LOC) dove il gold ha «massacro di Nanchino» (MISC), «Nicomedia» dove il gold ha «Antimo di Nicomedia» (PER), «Beata Vergine Maria» (PER) dove il gold ha «Natività della Beata Vergine Maria» (MISC). Sui titoli, il modello restituisce per intero «Lo squalo ( Jaws )» mentre il gold annota solo «Lo»: qui la risposta del modello è più sensata dell'annotazione.
+**Boundary and title conventions.** The gold sometimes includes the prefix and sometimes not. The model returns "Clearwell" where the gold has "castello di Clearwell", "Nanchino" (LOC) where the gold has "massacro di Nanchino" (MISC), "Nicomedia" where the gold has "Antimo di Nicomedia" (PER), "Beata Vergine Maria" (PER) where the gold has "Natività della Beata Vergine Maria" (MISC). On titles, the model returns "Lo squalo ( Jaws )" in full while the gold annotates only "Lo": here the model's answer is more sensible than the annotation.
 
-Con Gemini compare un caso sistematico sui nomi di eventi: il gold include l'anno nel nome («Gran Premio di Spagna 1951», «Campionato europeo di Formula 2 1981») mentre il modello lo esclude, e include parole generiche che il modello omette («lago di Ocrida», «battaglia di Fort Pillow»). Le differenze di convenzione compaiono quindi in entrambi gli LLM e non sono corrette dagli esempi nel prompt: gli errori di confine di Gemini passano solo da 23 a 22 con il few-shot.
+With Gemini a systematic case appears on event names: the gold includes the year in the name ("Gran Premio di Spagna 1951", "Campionato europeo di Formula 2 1981") while the model excludes it, and includes generic words that the model omits ("lago di Ocrida", "battaglia di Fort Pillow"). Convention differences therefore appear in both LLMs and are not corrected by the examples in the prompt: Gemini's boundary errors fall only from 23 to 22 with few-shot.
 
-**Ambiguità di tipo.** «Peter Pan» come personaggio di un videogioco (PER nel modello, MISC nel gold), «Aeroporto Internazionale Julius Nyerere» (ORG contro LOC), «Hollywood Walk of Fame» (MISC contro LOC), «Lincestide» (MISC contro LOC), «Regan» (PER contro MISC), e i nomi di popoli antichi «Olcadi» e «Carpetani» (MISC nel modello, LOC nel gold).
+**Type ambiguity.** "Peter Pan" as a video-game character (PER in the model, MISC in the gold), "Aeroporto Internazionale Julius Nyerere" (ORG against LOC), "Hollywood Walk of Fame" (MISC against LOC), "Lincestide" (MISC against LOC), "Regan" (PER against MISC), and the names of ancient peoples "Olcadi" and "Carpetani" (MISC in the model, LOC in the gold).
 
-Nel set di sviluppo con Gemini zero-shot abbiamo osservato anche casi legati ai limiti dello schema BIO: un titolo che contiene il nome di una persona (il modello elenca sia il titolo sia la persona, ma lo schema BIO non rappresenta entità annidate e la seconda viene scartata come sovrapposta), una parola elencata con due tipi diversi («Elisa» come persona e come titolo di un album) e un nome di strada lungo, «Strada statale 275 di Santa Maria di Leuca», spezzato dal modello in due entità.
+On the development set with Gemini zero-shot we also observed cases linked to the limits of the BIO scheme: a title containing a person's name (the model lists both the title and the person, but the BIO scheme does not represent nested entities and the second is discarded as overlapping), a word listed with two different types ("Elisa" as a person and as an album title) and a long street name, "Strada statale 275 di Santa Maria di Leuca", split by the model into two entities.
 
-## 6.3 Errori dei modelli fine-tuned
+## 6.3 Fine-tuned model errors
 
-Il nostro modello sbaglia poco, e parte degli errori sono artefatti della classificazione per token: «Port-Cros ?» e «Maine e» (il tag di luogo si estende a una punteggiatura e a una congiunzione), «Ray-Ban Aviator» contro il gold «Ray-Ban». Un LLM non commette errori di questo tipo: i suoi sono semantici (tipo sbagliato o entità non richieste). In alcuni casi il modello è **più completo del gold**: per «Lo squalo (Jaws)» predice l'intero titolo mentre il gold annota solo «Lo»; per «Crist di Cynewulf» predice l'intera espressione mentre il gold annota solo «Crist». Questi casi vengono contati come errori di confine, ma sono probabilmente errori del gold.
+Our model makes few mistakes, and some of the errors are artefacts of token classification: "Port-Cros ?" and "Maine e" (the location tag extends to punctuation and to a conjunction), "Ray-Ban Aviator" against the gold "Ray-Ban". An LLM does not make errors of this kind: its errors are semantic (wrong type or unrequested entities). In some cases the model is **more complete than the gold**: for "Lo squalo (Jaws)" it predicts the whole title while the gold annotates only "Lo"; for "Crist di Cynewulf" it predicts the whole expression while the gold annotates only "Crist". These cases are counted as boundary errors, but they are probably gold errors.
 
-`nickprock` ha un profilo quasi identico: 979 corrette, 12 errori di tipo, 9 di confine, 7 entità in più. La differenza con il nostro modello (980–984 corrette nei tre seed) è di una-cinque entità su 1.014, compatibile con la parità statistica misurata con il bootstrap. È un indizio che il vantaggio del fine-tuning non dipende da una particolare ricetta di addestramento, ma dal fatto di aver visto dati con le stesse convenzioni.
+`nickprock` has a nearly identical profile: 979 correct, 12 type errors, 9 boundary errors, 7 spurious entities. The difference with our model (980–984 correct across the three seeds) is one to five entities out of 1,014, compatible with the statistical parity measured with the bootstrap. This is an indication that the advantage of fine-tuning does not depend on a particular training recipe, but on having seen data with the same conventions.
 
-`osiria` produce 60 entità in più (tra queste nomi comuni come «partito», «repubblica», «elezioni», etichettati ORG o MISC) e 51 errori di confine: «isola di Zanzibar» e «fiume Tago» dove il gold ha solo il nome, ma anche entità troncate («National Guard of the» invece di «National Guard of the United States», «Il gabinetto del dottor» invece di «Il gabinetto del dottor Caligari»). Ipotizziamo che dipenda da convenzioni di annotazione diverse nei suoi dati di addestramento, ma non abbiamo visto quei dati; il fatto che con il match parziale `osiria` arrivi a 0,926 (contro 0,877 con il match esatto) è coerente con questa ipotesi.
+`osiria` produces 60 spurious entities (among them common nouns such as "partito", "repubblica", "elezioni", labelled ORG or MISC) and 51 boundary errors: "isola di Zanzibar" and "fiume Tago" where the gold has only the name, but also truncated entities ("National Guard of the" instead of "National Guard of the United States", "Il gabinetto del dottor" instead of "Il gabinetto del dottor Caligari"). We hypothesise that this depends on different annotation conventions in its training data, but we have not seen those data; the fact that with partial match `osiria` reaches 0.926 (against 0.877 with exact match) is consistent with this hypothesis.
 
-## 6.4 Errori condivisi e rumore del gold
+## 6.4 Shared errors and gold noise
 
-Per capire quanta parte dei disaccordi dipende dal gold, abbiamo contato, sulle 500 frasi, quante entità del gold sono trovate (match esatto) da ciascuno dei cinque sistemi disponibili sulle 500 frasi (il nostro BERT, Gemini zero-shot e few-shot, `nickprock`, `osiria`).
+To understand how much of the disagreement depends on the gold, we counted, on the 500 sentences, how many gold entities are found (exact match) by each of the five systems available on the 500 sentences (our BERT, Gemini zero-shot and few-shot, `nickprock`, `osiria`).
 
-| Trovate da | Entità | % |
+| Found by | Entities | % |
 |---|---|---|
-| tutti e 5 i sistemi | 854 | 84,2% |
-| 4 sistemi | 73 | 7,2% |
-| 3 sistemi | 42 | 4,1% |
-| 2 sistemi | 25 | 2,5% |
-| 1 sistema | 6 | 0,6% |
-| nessun sistema | 14 | 1,4% |
+| all 5 systems | 854 | 84.2% |
+| 4 systems | 73 | 7.2% |
+| 3 systems | 42 | 4.1% |
+| 2 systems | 25 | 2.5% |
+| 1 system | 6 | 0.6% |
+| **no system** | **14** | **1.4%** |
 
-<p class="didascalia"><b>Tabella 11.</b> Distribuzione delle 1.014 entità gold per numero di sistemi che le riconoscono (match esatto).</p>
+<p class="didascalia"><b>Table 11.</b> Distribution of the 1,014 gold entities by number of systems that recognise them (exact match).</p>
 
-Il dato importante è che il modello supervisionato recupera **due** delle sedici entità che i quattro sistemi precedenti non trovavano: «Baja» e «California» (ID 9038), che il gold separa in due LOC adiacenti. È l'unico caso in cui il BERT trova qualcosa che nessun altro trova, e non è un recupero di conoscenza: è la lettura corretta di un artefatto di annotazione. Le 14 entità che restano non trovate da nessuno sono «Regan», «Lo», «squalo», «I», «RAM», «Maine», «Slávičie», «Crist», «Brasile», «Ray-Ban», «Aviator», «Sarmati», «Iazigi» e «Mitridate»: casi ambigui o errori del gold. Sei di esse appartengono a coppie di entità adiacenti («Lo»/«squalo», «Ray-Ban»/«Aviator», «Sarmati»/«Iazigi») che i sistemi tendono a restituire come un'unica entità. Aggiungendo XLM-RoBERTa come sesto sistema le entità non trovate da nessuno scendono a **12 su 1.014 (1,2%)**: le due recuperate sono «Maine» e «Slávičie», due casi di confine che nessun altro sistema restituisce esattamente. Il quadro non cambia: la parte di rumore recuperabile con più supervisione resta marginale, e le entità trovate da tutti scendono dall'84,2% all'83,5% solo perché il sesto sistema è un vincolo in più.
+The important fact is that the supervised model recovers **two** of the sixteen entities that the four previous systems did not find: "Baja" and "California" (ID 9038), which the gold splits into two adjacent LOC entities. It is the only case in which BERT finds something that no one else finds, and it is not a recovery of knowledge: it is the correct reading of an annotation artefact. The 14 entities that remain unfound by anyone are "Regan", "Lo", "squalo", "I", "RAM", "Maine", "Slávičie", "Crist", "Brasile", "Ray-Ban", "Aviator", "Sarmati", "Iazigi" and "Mitridate": ambiguous cases or gold errors. Six of them belong to pairs of adjacent entities ("Lo"/"squalo", "Ray-Ban"/"Aviator", "Sarmati"/"Iazigi") that the systems tend to return as a single entity. Adding XLM-RoBERTa as a sixth system brings the entities found by no one down to **12 out of 1,014 (1.2%)**: the two recovered are "Maine" and "Slávičie", two boundary cases that no other system returns exactly. The picture does not change: the part of the noise recoverable with more supervision remains marginal, and the entities found by all drop from 84.2% to 83.5% only because the sixth system is an additional constraint.
 
-Questo ridimensiona l'ipotesi che il rumore del gold sia la spiegazione principale degli errori dei sistemi a prompting: una parte del rumore non è recuperabile nemmeno da un modello addestrato sugli stessi dati. Il valore 1,4% (1,2% con sei sistemi) è un limite inferiore e un indizio, non una stima del rumore: un'entità annotata male ma trovata per caso da un sistema non compare, e sistemi diversi possono sbagliare insieme per altri motivi (nomi ambigui, convenzioni diffuse). La conclusione prudente è che la maggior parte degli errori è specifica dei sistemi, mentre le differenze di convenzione sui confini e su MISC spiegano una parte dei restanti.
+This resizes the hypothesis that gold noise is the main explanation for the errors of prompting systems: part of the noise is not recoverable even by a model trained on the same data. The value 1.4% (1.2% with six systems) is a lower bound and an indication, not an estimate of the noise: an entity annotated badly but found by chance by a system does not appear, and different systems can be wrong together for other reasons (ambiguous names, widespread conventions). The prudent conclusion is that most errors are system-specific, while differences in convention on boundaries and on MISC explain part of the rest.
 
-# 7. Discussione e limiti
+# 7. Discussion and limitations
 
-## 7.1 Risposte alle domande di ricerca
+## 7.1 Answers to the research questions
 
-**1. LLM contro modelli fine-tuned (RQ1, RQ2).** Il miglior modello fine-tuned (0,970, deviazione standard 0,0025 su tre seed) supera il miglior LLM (Gemini few-shot, 0,912) di 5,7 punti, e circa metà del divario sta in MISC. Il modello pubblico più forte (0,967) è alla pari con il nostro: il vantaggio del fine-tuning è quindi riproducibile con un addestramento documentato e senza sovrapposizione esatta con il test. Un LLM guidato da un prompt si avvicina ai modelli fine-tuned su PER e, in misura minore, su LOC e ORG; su MISC, che dipende dalle convenzioni del dataset, ha un vantaggio netto il modello che ha visto dati simili al test.
+**1. LLMs against fine-tuned models (RQ1, RQ2).** The best fine-tuned model (0.970, standard deviation 0.0025 over three seeds) beats the best LLM (Gemini few-shot, 0.912) by 5.7 points, and about half of the gap lies in MISC. The strongest public model (0.967) is on a par with ours: the advantage of fine-tuning is therefore reproducible with a documented training procedure and without exact overlap with the test set. A prompt-guided LLM approaches fine-tuned models on PER and, to a lesser extent, on LOC and ORG; on MISC, which depends on the conventions of the dataset, the model that has seen data similar to the test set has a clear advantage.
 
-**2. Effetto degli esempi (RQ1).** Il few-shot aiuta poco Gemini (+0,9 punti sulle 500 frasi, con prompt oltre due volte più lungo) e di più Groq (+2,0 sulle 300 frasi). È compatibile con l'ipotesi che gli esempi servano soprattutto al modello più debole, ma resta un'ipotesi: abbiamo un solo campione di esempi.
+**2. Effect of the examples (RQ1).** Few-shot helps Gemini little (+0.9 points on the 500 sentences, with a prompt more than twice as long) and Groq more (+2.0 on the 300 sentences). It is compatible with the hypothesis that the examples serve mostly the weaker model, but it remains a hypothesis: we have a single sample of examples.
 
-**3. Differenze tra LLM (RQ1).** Gemini 3.1 Flash Lite supera gpt-oss-120b in zero-shot (+3,2 punti) mentre in few-shot il divario non è significativo (+1,7). Il confronto non è controllato (fornitori, dimensioni e impostazioni diversi).
+**3. Differences between LLMs (RQ1).** Gemini 3.1 Flash Lite beats gpt-oss-120b in zero-shot (+3.2 points) while in few-shot the gap is not significant (+1.7). The comparison is not controlled (different providers, sizes and settings).
 
-**4. Quanti dati servono (RQ4).** La curva di apprendimento (Sezione 5.5) mostra che il fine-tuning supera Gemini zero-shot e few-shot già con **circa 3.000–4.000 frasi** (rispettivamente a 3.000 e 3.700), cioè il 3–4% del training set ufficiale. A 44.000 frasi è a 0,2 punti da `nickprock` e dentro l'incertezza tra seed; l'incrocio nominale cade intorno a 60.000. La curva si satura nell'ultimo tratto (44.000 → 88.400: +0,5 punti). Il messaggio pratico: il vantaggio del paradigma supervisionato non richiede l'intero dataset.
+**4. How much data is needed (RQ4).** The learning curve (Section 5.5) shows that fine-tuning beats Gemini zero-shot and few-shot already with **about 3,000–4,000 sentences** (at 3,000 and 3,700 respectively), that is 3–4% of the official training set. At 44,000 sentences it is 0.2 points from `nickprock` and within the uncertainty between seeds; the nominal crossing falls around 60,000. The curve saturates in the last stretch (44,000 → 88,400: +0.5 points). The practical message: the advantage of the supervised paradigm does not require the whole dataset.
 
-**5. Errori del modello o del gold (RQ3, RQ5).** Solo l'1,4% delle entità del gold non è trovato da nessun sistema, quindi il rumore più evidente del gold non spiega i divari. Però il match parziale riduce di 2–5 punti il divario tra sistemi e le categorie di errore indicano che confini, titoli e MISC dipendono da convenzioni. L'F1 con match esatto misura quindi in parte quanto un sistema ha visto le convenzioni del dataset, e conviene riportarlo sempre insieme al match parziale. Il profilo di errore del nostro modello è quasi identico a quello di `nickprock` e molto diverso da quello degli LLM: i due approcci non sbagliano le stesse cose.
+**5. Model or gold errors (RQ3, RQ5).** Only 1.4% of the gold entities are found by no system, so the most evident gold noise does not explain the gaps. However, partial match reduces the gap between systems by 2–5 points and the error categories indicate that boundaries, titles and MISC depend on conventions. F1 with exact match therefore measures in part how much a system has seen the conventions of the dataset, and it should always be reported together with partial match. The error profile of our model is almost identical to that of `nickprock` and very different from that of the LLMs: the two approaches do not get the same things wrong.
 
-## 7.2 Che cosa misura davvero il confronto
+## 7.2 What the comparison actually measures
 
-Il divario di 6–7 punti non nasce da una superiore «conoscenza del mondo»: sui tipi ben definiti il prompting è già a 0,98 di F1, e il modello supervisionato non recupera quasi nessuna delle entità che nessun sistema trova. Il vantaggio nasce da tre meccanismi diversi, che l'analisi permette di separare.
+The 6–7 point gap does not arise from superior "world knowledge": on well-defined types prompting is already at 0.98 F1, and the supervised model recovers almost none of the entities that no system finds. The advantage arises from three different mechanisms, which the analysis allows us to separate.
 
-Il primo è l'apprendimento delle **convenzioni di annotazione**. Il gold non segue una definizione astratta di entità: segue le scelte di chi ha annotato WikiNEuRal. Che cosa sia MISC, se un titolo includa l'articolo, se un prefisso come «isola di» faccia parte del luogo, sono decisioni che il dataset codifica implicitamente e che un prompt non può trasmettere in poche righe. La prova è che il divario si concentra su MISC (0,882 contro 0,636) e si dimezza quando MISC viene rimosso.
+The first is learning the **annotation conventions**. The gold does not follow an abstract definition of entity: it follows the choices of whoever annotated WikiNEuRal. What MISC is, whether a title includes the article, whether a prefix such as "isola di" is part of the location, are decisions that the dataset encodes implicitly and that a prompt cannot convey in a few lines. The proof is that the gap is concentrated on MISC (0.882 against 0.636) and halves when MISC is removed.
 
-Il secondo è la **coerenza strutturale dell'output**. Un modello di token classification produce per costruzione una sequenza BIO valida: ogni token ha una sola etichetta, le entità non si sovrappongono, i confini sono compatibili con lo schema. Un LLM produce testo libero, e il parsing deve risolvere entità sovrapposte, testi non trovati, formati diversi. Gli errori «in più» dei sistemi a prompting (55 per Gemini zero-shot contro 7 del BERT) sono in larga parte un effetto di questo disallineamento: il modello elenca entità plausibili che il gold non contiene, oppure le elenca in un ordine che rende ambiguo l'allineamento.
+The second is the **structural consistency of the output**. A token classification model produces by construction a valid BIO sequence: each token has a single label, entities do not overlap, boundaries are compatible with the scheme. An LLM produces free text, and parsing must resolve overlapping entities, texts not found, different formats. The spurious errors of prompting systems (55 for Gemini zero-shot against 7 for BERT) are largely an effect of this misalignment: the model lists plausible entities that the gold does not contain, or lists them in an order that makes alignment ambiguous.
 
-Il terzo è la **calibrazione del tipo**. Su PER, LOC e ORG il prompting ha già imparato la distinzione dal pre-training; il fine-tuning la raffina (ORG da 0,893 a 0,972) perché vede esempi del dominio e della convenzione locale. Su MISC, dove la categoria è definita per esclusione, il fine-tuning ha un vantaggio strutturale: può imparare dagli esempi che cosa il dataset considera «altro», mentre il prompt deve descriverlo a parole.
+The third is **type calibration**. On PER, LOC and ORG prompting has already learned the distinction from pre-training; fine-tuning refines it (ORG from 0.893 to 0.972) because it sees examples of the domain and of the local convention. On MISC, where the category is defined by exclusion, fine-tuning has a structural advantage: it can learn from examples what the dataset considers "other", whereas the prompt must describe it in words.
 
-Questi meccanismi spiegano anche **quando il prompting conviene**. Se non ci sono dati annotati, se il dominio è nuovo, se le entità cambiano continuamente (prodotti, eventi, nomi propri emergenti), il fine-tuning richiede un ciclo di annotazione che il prompting elimina. Se il compito richiede un formato rigido, invece, il prompting richiede un lavoro di parsing e validazione che erode buona parte del vantaggio. E se il modello a prompting è molto più grande di quello usato qui, parte del divario potrebbe chiudersi: questo esperimento non separa completamente l'effetto del paradigma da quello della dimensione del modello, e va letto come un confronto tra pipeline praticabili, non tra architetture.
+These mechanisms also explain **when prompting is preferable**. If there are no annotated data, if the domain is new, if entities change continuously (products, events, emerging proper names), fine-tuning requires an annotation cycle that prompting eliminates. If the task requires a rigid format, on the other hand, prompting requires parsing and validation work that erodes much of the advantage. And if the prompting model is much larger than the one used here, part of the gap might close: this experiment does not completely separate the effect of the paradigm from that of model size, and should be read as a comparison between practicable pipelines, not between architectures.
 
-## 7.3 Validità interna
+## 7.3 Internal validity
 
-Tre scelte rafforzano la validità interna. I prompt sono stati sviluppati solo sul dev set e congelati prima del test; il checkpoint è scelto solo sulla validazione; la valutazione usa la stessa funzione per tutti i sistemi. Il bootstrap accoppiato tiene conto della variabilità delle frasi e i confronti sono fatti sulle stesse 500 frasi, con le 300 frasi di Groq come prefisso casuale delle stesse 500.
+Three choices strengthen internal validity. The prompts were developed only on the dev set and frozen before the test; the checkpoint is chosen on validation only; evaluation uses the same function for all systems. The paired bootstrap accounts for sentence variability and comparisons are made on the same 500 sentences, with Groq's 300 sentences as a random prefix of the same 500.
 
-Restano tre problemi. Il primo è che il test contiene solo frasi con almeno un'entità, quindi la precisione è ottimistica e non misura le allucinazioni su testo senza entità. Il secondo è che i prompt sono stati scritti da una sola persona e, nella versione attuale, non c'è ancora uno studio di robustezza alla formulazione: la Sezione 5.7 è progettata proprio per colmare questo punto. Il terzo è che i confronti multipli non sono corretti formalmente.
+Three problems remain. The first is that the test set contains only sentences with at least one entity, so precision is optimistic and does not measure hallucinations on text without entities. The second is that the prompts were written by a single person: Section 5.7 measures the sensitivity to formulation, but its variants were written by us as well and do not cover the space of possible formulations. The third is that multiple comparisons are not formally corrected.
 
-## 7.4 Validità esterna
+## 7.4 External validity
 
-WikiNEuRal è costruito da Wikipedia italiana, e il BERT usato è pre-addestrato sulla stessa fonte. Non è possibile escludere che il pre-training abbia visto testi da cui deriva il gold. Questo è un limite strutturale del confronto tra encoder pre-addestrati e dataset costruiti dalla stessa fonte, non eliminabile con i dati a disposizione; va però notato che vale anche per i modelli pubblici e che il divario rispetto ai prompt è ampio e coerente su tutti i tipi.
+WikiNEuRal is built from Italian Wikipedia, and the BERT used is pre-trained on the same source. It is not possible to exclude that pre-training has seen texts from which the gold derives. This is a structural limitation of the comparison between pre-trained encoders and datasets built from the same source, not removable with the available data; it should be noted, however, that it also applies to the public models and that the gap with respect to prompting is large and consistent across all types.
 
-Un secondo limite è la lingua e il dominio: i risultati valgono per l'italiano enciclopedico. Non è detto che si trasferiscano a testi clinici, legali o social, dove il vocabolario e le convenzioni di annotazione sono diversi.
+A second limitation is language and domain: the results hold for encyclopaedic Italian. They do not necessarily transfer to clinical, legal or social texts, where vocabulary and annotation conventions are different.
 
-## 7.5 Limiti
+## 7.5 Limitations
 
-- **Confronto tra famiglie non controllato**: architettura, dati, conversione dell'output e quote sono diversi. Il secondo encoder (Sezione 5.6) riduce il problema, ma non lo elimina: XLM-RoBERTa va 1,7 punti sotto il BERT italiano, quindi il livello assoluto del fine-tuning dipende anche dal modello scelto.
-- **`nickprock`**: scheda incoerente con le etichette, dati di addestramento incerti, possibile sovrapposizione con il test non verificabile, mappatura a quattro tipi scelta da noi.
-- **Un solo campione di esempi few-shot** e una sola esecuzione per configurazione: la temperatura 0 non garantisce risultati identici tra esecuzioni.
-- **Intervalli di confidenza** solo sulla variabilità delle frasi; i confronti a coppie sono molti e non corretti per test multipli.
-- **Nessuna frase senza entità** nel benchmark: non misuriamo la tendenza a inventare entità dove non ce ne sono.
-- **Gold silver e incoerente**: l'F1 con match esatto ha un tetto inferiore a 1 (≈0,993). Non abbiamo classificato a mano un campione di errori, quindi non sappiamo dire quanti errori apparenti siano errori del gold: l'accordo tra sistemi è un indicatore indiretto.
-- **Regole di allineamento** (scarto delle entità sovrapposte e assenti, secondo tentativo senza distinzione tra maiuscole e minuscole) favoriscono leggermente gli LLM.
-- **Dev set piccolo** (50 frasi): non basta per scegliere tra prompt.
-- **Modelli gratuiti e quote** cambiano nel tempo: i risultati si riferiscono a novembre 2026.
-- **Fine-tuning**: una sola configurazione di iperparametri, scelta prima di vedere il test e non ottimizzata con una griglia. La curva usa gli stessi iperparametri per tutte le taglie: è la scelta corretta per confrontare le taglie, ma penalizza le taglie piccole, che probabilmente richiederebbero un learning rate o un numero di epoche diversi. I tre seed misurano la variabilità dell'inizializzazione, non quella della configurazione.
-- **Pretraining su Wikipedia**: la sovrapposizione con WikiNEuRal non è verificabile e non è eliminabile con i dati disponibili.
-- **Curva di apprendimento**: iperparametri fissi per tutte le taglie; nessun tuning per taglia; 3 seed misurano variabilità di inizializzazione, non di configurazione.
-- **Robustezza prompt**: solo 300 frasi (non 500) per limiti di quota; solo 3 parafrasi zero-shot; solo Gemini e Groq; varianza stimata su campione piccolo.
-- **Secondo encoder**: solo XLM-RoBERTa testato (2 seed), con il protocollo del BERT italiano e senza tuning specifico (validazione ancora in crescita all'ultima epoca); non testati altri encoder italiani (UmBERTo, GilBERTo, ELECTRA italiano).
+- **Uncontrolled comparison between families**: architecture, data, output conversion and quotas are different. The second encoder (Section 5.6) reduces the problem but does not eliminate it: XLM-RoBERTa is 1.7 points below the Italian BERT, so the absolute level of fine-tuning also depends on the chosen model.
+- **`nickprock`**: model card inconsistent with the labels, uncertain training data, possible overlap with the test set that cannot be verified, mapping to four types chosen by us.
+- **A single sample of few-shot examples** and a single run per configuration: temperature 0 does not guarantee identical results across runs.
+- **Confidence intervals** only on sentence variability; pairwise comparisons are many and not corrected for multiple testing.
+- **No sentence without entities** in the benchmark: we do not measure the tendency to invent entities where there are none.
+- **Silver and inconsistent gold**: F1 with exact match has a ceiling below 1 (≈0.993). We did not manually classify a sample of errors, so we cannot say how many apparent errors are gold errors: agreement between systems is an indirect indicator.
+- **Alignment rules** (discarding overlapping and absent entities, second attempt ignoring case) slightly favour the LLMs.
+- **Small dev set** (50 sentences): not enough to choose between prompts.
+- **Free models and quotas** change over time: the results refer to November 2026.
+- **Fine-tuning**: a single hyperparameter configuration, chosen before seeing the test set and not optimised with a grid. The curve uses the same hyperparameters for all sizes: this is the right choice for comparing sizes, but it penalises small sizes, which would probably require a different learning rate or number of epochs. The three seeds measure initialisation variability, not configuration variability.
+- **Pretraining on Wikipedia**: the overlap with WikiNEuRal cannot be verified and cannot be removed with the available data.
+- **Learning curve**: fixed hyperparameters for all sizes; no tuning per size; 3 seeds measure initialisation variability, not configuration variability.
+- **Prompt robustness**: only 300 sentences (not 500) because of quota limits; only 3 zero-shot paraphrases; only Gemini and Groq; variance estimated on a small sample.
+- **Second encoder**: only XLM-RoBERTa tested (2 seeds), with the protocol of the Italian BERT and without specific tuning (validation still rising at the last epoch); other Italian encoders (UmBERTo, GilBERTo, Italian ELECTRA) were not tested.
 
-# 8. Conclusioni
+# 8. Conclusions
 
-Sul NER italiano, LLM guidati solo da un prompt raggiungono F1 attorno a 0,87–0,91 con il match esatto (0,92–0,95 senza MISC), un risultato vicino a quello di un modello BERT fine-tuned non affine al test (0,877) ma inferiore a un modello fine-tuned in-domain (0,970). Gli esempi nel prompt danno un guadagno modesto e dipendono dal modello. L'incertezza maggiore riguarda la categoria MISC e le convenzioni di annotazione: il match parziale e l'analisi degli errori condivisi mostrano che una parte dei divari non è qualità del modello.
+On Italian NER, LLMs guided only by a prompt reach F1 around 0.87–0.91 with exact match (0.92–0.95 without MISC), a result close to that of a BERT model fine-tuned without affinity to the test set (0.877) but below an in-domain fine-tuned model (0.970). Examples in the prompt give a modest gain and depend on the model. The greatest uncertainty concerns the MISC category and annotation conventions: partial match and the shared-error analysis show that part of the gaps is not model quality.
 
-Il modello fine-tuned eguaglia un modello pubblico dello stesso encoder (`nickprock`, 0,967) con un addestramento documentato e senza sovrapposizione esatta con il test. L'analisi degli errori mostra profili quasi identici: stesse categorie, stesse quantità, stessi casi ambigui. Il rumore del gold limita il tetto raggiungibile a circa 0,993 e spiega una parte degli errori residui, ma non tutti: le entità che nessun sistema trova restano 12 su 1.014 anche includendo il secondo encoder.
+The fine-tuned model matches a public model of the same encoder (`nickprock`, 0.967) with a documented training procedure and no exact overlap with the test set. The error analysis shows nearly identical profiles: same categories, same quantities, same ambiguous cases. Gold noise limits the achievable ceiling to about 0.993 and explains part of the residual errors, but not all of them: the entities that no system finds remain 12 out of 1,014 even including the second encoder.
 
-La curva di apprendimento dimostra che il fine-tuning supera il prompting già con circa 3.000–4.000 frasi e satura oltre le 44.000: l'intero dataset non è necessario per raggiungere il plateau.
+The learning curve shows that fine-tuning beats prompting already with about 3,000–4,000 sentences and saturates beyond 44,000: the whole dataset is not necessary to reach the plateau.
 
-Il secondo encoder conferma il segno ma riduce il margine: XLM-RoBERTa, con lo stesso protocollo, ottiene 0,952, ancora 4,0 punti sopra Gemini few-shot ma 1,7 sotto il BERT italiano. Una parte del vantaggio dipende quindi dall'encoder e dalla sua messa a punto, non solo dal paradigma.
+The second encoder confirms the sign but reduces the margin: XLM-RoBERTa, with the same protocol, obtains 0.952, still 4.0 points above Gemini few-shot but 1.7 below the Italian BERT. Part of the advantage therefore depends on the encoder and on its tuning, not only on the paradigm.
 
-In pratica, un LLM è una soluzione senza addestramento e senza dati annotati, ma costa più token e tempo di un BERT di dimensioni modeste che gira su CPU; la scelta dipende da quanto si controllano le convenzioni di annotazione e da quanti dati e risorse si hanno. Il lavoro lascia tre sviluppi: lo studio di robustezza dei prompt, per separare la qualità del modello dalla qualità della formulazione; l'ottimizzazione specifica di XLM-RoBERTa, che con il protocollo del BERT italiano non ha saturato e potrebbe recuperare parte del divario; la valutazione su domini diversi da Wikipedia, dove il vantaggio del pre-training sulla stessa fonte non è più un fattore confondente.
+The prompt-robustness study shows that formulation moves the result by up to 3.9 points on Groq, more than the interval of a single run would suggest, but that no variant comes close to fine-tuning: the best formulation still loses 7 to 9 points.
 
-# 9. Riproducibilità
+In practice, an LLM is a solution without training and without annotated data, but it costs more tokens and time than a modest-sized BERT running on CPU; the choice depends on how much annotation conventions are controlled and on how much data and resources are available. The work leaves three developments: extending the prompt-robustness study to more paraphrases and to few-shot, to separate model quality from formulation quality; the specific optimisation of XLM-RoBERTa, which with the Italian BERT protocol did not saturate and might recover part of the gap; evaluation on domains other than Wikipedia, where the advantage of pre-training on the same source is no longer a confounding factor.
 
-Gli script principali sono: `crea_sottoinsieme.py`, `crea_dev.py` e `crea_esempi.py` (dati e seed), `esegui.py` (chiamate agli LLM, con ripresa dopo interruzioni), `esegui_hf.py` (modelli fine-tuned), `allinea.py` (dall'output testuale ai tag), `valutazione.py`, `valuta_run.py`, `match_parziale.py`, `bootstrap.py` e `bootstrap_multiseed.py`, `analisi_errori.py` ed `errori_condivisi.py`. Per il fine-tuning: `addestra_ft.py` (una run), `griglia_ft.sh` (griglia di apprendimento), `secondo_encoder.sh` (XLM-RoBERTa), `riassumi_griglia.py` e `riassumi_seed.py` (aggregazione), `figura_curva.py`, `figura_encoder.py` e `figura_errori.py` (figure).
+# 9. Reproducibility
 
-Tutti i seed sono fissati (42 per il test, 7 per lo sviluppo, 11 per gli esempi, 0 per il bootstrap, 123 per la validazione del fine-tuning, 0–2 per i seed di addestramento). Le chiavi API non sono nel repository: ogni utente usa le proprie. Gli output sono in `outputs/` nel formato JSONL, con un record per frase contenente l'identificativo, il modello, la risposta grezza e i tag predetti. Le metriche si ricalcolano dai JSONL con gli script di valutazione, senza passaggi manuali.
+The main scripts are: `crea_sottoinsieme.py`, `crea_dev.py` and `crea_esempi.py` (data and seeds), `esegui.py` (LLM calls, with resume after interruptions), `esegui_hf.py` (fine-tuned models), `allinea.py` (from textual output to tags), `valutazione.py`, `valuta_run.py`, `match_parziale.py`, `bootstrap.py` and `bootstrap_multiseed.py`, `analisi_errori.py` and `errori_condivisi.py`. For fine-tuning: `addestra_ft.py` (one run), `griglia_ft.sh` (learning grid), `secondo_encoder.sh` (XLM-RoBERTa), `riassumi_griglia.py` and `riassumi_seed.py` (aggregation), `figura_curva.py`, `figura_encoder.py` and `figura_errori.py` (figures).
 
-I comandi principali sono i seguenti.
+All seeds are fixed (42 for the test set, 7 for development, 11 for the examples, 0 for the bootstrap, 123 for fine-tuning validation, 0–2 for the training seeds). API keys are not in the repository: every user uses their own. Outputs are in `outputs/` in JSONL format, with one record per sentence containing the identifier, the model, the raw answer and the predicted tags. Metrics are recomputed from the JSONL files with the evaluation scripts, without manual steps.
 
-<pre><code># fine-tuning (una run)
+The main commands are the following.
+
+<pre><code># fine-tuning (one run)
 .venv/bin/python src/addestra_ft.py --n_train 0 --n_val 2000 \
     --epoche 4 --lr 3e-5 --batch 32 --seed 0 --out modelli/ft_s0
 
-# predizioni e metriche sul benchmark
+# predictions and metrics on the benchmark
 .venv/bin/python src/esegui_hf.py --modello modelli/ft_s0 \
     --dati data/test_subset.jsonl --n 500 --out outputs/test_ft_s0.jsonl
 .venv/bin/python src/valuta_run.py outputs/test_ft_s0.jsonl
 
-# confronto bootstrap accoppiato
+# paired bootstrap comparison
 .venv/bin/python src/bootstrap.py outputs/test_ft_s0.jsonl \
     outputs/test_fine_tuned_nickprock.jsonl --n 500 --b 2000
 
-# curva di apprendimento (3 seed, sottoinsiemi annidati)
+# learning curve (3 seeds, nested subsets)
 bash src/griglia_ft.sh 4
 .venv/bin/python src/riassumi_griglia.py
 .venv/bin/python src/figura_curva.py
 
-# secondo encoder (XLM-RoBERTa, 2 seed, taglia piena)
+# second encoder (XLM-RoBERTa, 2 seeds, full size)
 bash src/secondo_encoder.sh
 .venv/bin/python src/figura_encoder.py
 
-# compilazione della relazione
+# report compilation
 .venv/bin/python src/compila_relazione.py</code></pre>
 
-Versioni usate: Python 3.15, PyTorch 2.15.0+cu132, Transformers 5.19.0, seqeval, datasets. Hardware: RTX 4060 Laptop da 8 GB, driver 615.78.08. I limiti dei livelli gratuiti e i nomi dei modelli si riferiscono a novembre 2026.
+Versions used: Python 3.15, PyTorch 2.15.0+cu132, Transformers 5.19.0, seqeval, datasets. Hardware: RTX 4060 Laptop with 8 GB, driver 615.78.08. Free-tier limits and model names refer to November 2026.
 
-# Appendice A. Prompt zero-shot
+# Appendix A. Zero-shot prompt
 
-Testo del prompt zero-shot (nel repository, file `src/prompts.py`). Il prompt few-shot aggiunge in coda la riga `Esempi:` seguita da otto coppie nel formato `Frase: ...` e `Risposta: [...]` (file `src/esempi_few_shot.json`).
+Text of the zero-shot prompt (in the repository, file `src/prompts.py`). The few-shot prompt appends the line `Esempi:` followed by eight pairs in the format `Frase: ...` and `Risposta: [...]` (file `src/esempi_few_shot.json`). The prompt is reproduced verbatim in Italian, the language in which it was submitted to the models.
 
 ```
 Sei un sistema di Named Entity Recognition per l'italiano.
@@ -565,9 +567,9 @@ Se nella frase non ci sono entità, rispondi con [].
 Non aggiungere altro testo.
 ```
 
-# Riferimenti
+# References
 
-<p class="voce">Babelscape. <i>WikiNEuRal</i>. Dataset su Hugging Face, https://huggingface.co/datasets/Babelscape/wikineural.</p>
+<p class="voce">Babelscape. <i>WikiNEuRal</i>. Hugging Face dataset, https://huggingface.co/datasets/Babelscape/wikineural.</p>
 
 <p class="voce">Brown, T., Mann, B., Ryder, N., Subbiah, M., Kaplan, J., Dhariwal, P., et al. (2020). Language Models are Few-Shot Learners. <i>Advances in Neural Information Processing Systems</i> 33 (NeurIPS 2020).</p>
 
@@ -577,19 +579,19 @@ Non aggiungere altro testo.
 
 <p class="voce">Efron, B., Tibshirani, R. J. (1993). <i>An Introduction to the Bootstrap</i>. Chapman & Hall.</p>
 
-<p class="voce">Google. <i>Gemini 3.1 Flash Lite</i>. Documentazione API e limiti di quota.</p>
+<p class="voce">Google. <i>Gemini 3.1 Flash Lite</i>. API documentation and rate limits.</p>
 
-<p class="voce">Groq. <i>openai/gpt-oss-120b</i>. Documentazione API e limiti di quota.</p>
+<p class="voce">Groq. <i>openai/gpt-oss-120b</i>. API documentation and rate limits.</p>
 
-<p class="voce">Hugging Face. <i>nickprock/bert-italian-finetuned-ner</i>. Scheda del modello, https://huggingface.co/nickprock/bert-italian-finetuned-ner.</p>
+<p class="voce">Hugging Face. <i>nickprock/bert-italian-finetuned-ner</i>. Model card, https://huggingface.co/nickprock/bert-italian-finetuned-ner.</p>
 
-<p class="voce">Hugging Face. <i>osiria/bert-italian-cased-ner</i>. Scheda del modello, https://huggingface.co/osiria/bert-italian-cased-ner.</p>
+<p class="voce">Hugging Face. <i>osiria/bert-italian-cased-ner</i>. Model card, https://huggingface.co/osiria/bert-italian-cased-ner.</p>
 
 <p class="voce">Loshchilov, I., Hutter, F. (2019). Decoupled Weight Decay Regularization. <i>ICLR 2019</i>.</p>
 
 <p class="voce">Nakayama, H. (2018). <i>seqeval: A Python framework for sequence labeling evaluation</i>. Software, https://github.com/chakki-works/seqeval.</p>
 
-<p class="voce">Schweter, S. (2019). <i>Italian BERT and ELECTRA models</i>. https://github.com/dbmdz/berts, modello <code>dbmdz/bert-base-italian-cased</code>.</p>
+<p class="voce">Schweter, S. (2019). <i>Italian BERT and ELECTRA models</i>. https://github.com/dbmdz/berts, model <code>dbmdz/bert-base-italian-cased</code>.</p>
 
 <p class="voce">Tedeschi, S., Maiorca, V., Campolungo, N., Cecconi, F., Navigli, R. (2021). WikiNEuRal: Combined Neural and Knowledge-based Silver Data Creation for Multilingual NER. <i>Findings of EMNLP 2021</i>.</p>
 
