@@ -309,3 +309,21 @@ Deadline confermate: relazione entro il **10 dicembre**, appello **17 dicembre**
 - **`src/riassumi_varianti.py` adeguato all'inglese**: etichette della Tabella 8 e della slide, decimali col punto, e le parafrasi mappate sia su zero-shot sia su few-shot. Con `--aggiorna_relazione --aggiorna_slide` rigenera `risultati/varianti.csv` (ora 18 righe, incluse le `fs_parafrasi`) e le due tabelle
 - **Allineati i numeri**: §8 passa da "7 to 9" a **6,5–9**; §7.5 dichiara le parafrasi few-shot; il limite sul possibile aggiornamento del modello cita la ripetizione Groq che lo esclude; la slide 9 e le note orali riportano 0,016, 6,5–9 e il nuovo risultato sul few-shot
 - Relazione **24 pagine**, slide **15**; nessun segnaposto nel PDF. **Nessun push**
+
+## 9 dicembre (rifiniture prima della consegna)
+
+- **Ordine degli esempi dichiarato non eseguito**: in `outputs/` non esiste nessuna run `fs_ordine2`, quindi la §5.7 lo segna come "planned, not executed because of quota limits", toglie "example order" dalla slide 9 e dalle note orali e corregge la frase dei limiti che diceva "the order of the examples changes" contraddicendo "the examples were never changed"
+- **"Best prompt" corretto in "base few-shot"** nella §5.7: 0,903 è il base sulle 300 frasi, il migliore è 0,905 (parafrasi 2 few-shot); il divario di 0,067 è quello dal base, come già diceva la slide
+- **Soglie della dispersione chiuse**: 0,01–0,05 dichiarare, sopra 0,05 ridimensionare; 0,039 cadeva in un intervallo che il testo non definiva
+- **Riproducibilità**: aggiunta una frase in §3.5 che rimanda a `README.md` per i comandi e a `outputs/` per le risposte grezze, dato che la §9 non c'è più
+- **Archiviati `TODO.md` e `handoff_simone.md`**: dicevano ancora "parafrasi 3 in corso" e "mancano Tabella 8 e §5.7"
+- Relazione **24 pagine**, slide **15**, nessun segnaposto. **Nessun push**
+
+## 9 dicembre (rilettura di Simone, numeri ricalcolati dagli output)
+
+- **Ricalcolati tutti i numeri** con gli script del repository: tabelle 1, 3–8, 10, 11, intervalli bootstrap, F1 per tipo, deviazioni tra seed, curva e incroci (3.000 / 3.700 / 60.000), tetto 0,993, validazione per epoca, troncamento della §2.3 (max 425 subword, 99° percentile 91, 99,9° 132, una frase oltre 384). Tornano tutti
+- **Corretti nel testo**: §6.1 differenza di **quattro** entità corrette tra seed 0 e seed 1–2 (non cinque); didascalia della Tabella 10, Gemini few-shot scarta **4** entità sulle 500 frasi (2 era il valore sulle 300); §5.5 distanza validazione–test (0,3–0,6 punti a 2.000 e 5.000, non "sempre 1,5–3"); §7.5 date delle run (LLM inizio ottobre, varianti dicembre, non "novembre"); §8 **14** entità non trovate da nessuno dei cinque sistemi (12 era con XLM-R); §8 sviluppi futuri con il few-shot già in parte fatto; §7.2 gli spurious degli LLM non sono un effetto dell'allineamento (sono entità allineate e assenti dal gold, §6.2); §7.1 il match parziale riduce i divari di 1,3–4,1 punti (non 2–5)
+- **Imprecisioni**: dispersione few-shot di Gemini 0,0015; Groq zero-shot 628–692 entità predette; sovrapposte 7–10 solo nelle varianti zero-shot; scarti sotto l'1,6% nelle run principali (fino al 3,6% nelle varianti); §7.2 "0.98 F1" solo su PER e divario 5,7–6,6; §5.5 margini a 5.000 e 10.000 frasi; §4.3 otto sistemi e i 14 confronti della §5.7; §7.5 cita la ripetizione di Groq; frase sui confronti multipli nella §5.7
+- **Abstract e §1.2** citano la verifica di robustezza dei prompt (sei contributi)
+- **Tabella 8**: "Example order 1" rinominata "Repetition of base", tolta la riga vuota "Example order 2"; `riassumi_varianti.py` ora omette le righe tutte "–" e rigenera la tabella identica
+- Unito con il commit di Gigi `f047e47` (ordine esempi non eseguito, soglie 0,01–0,05, frase sulla riproducibilità): nei punti comuni vale la sua versione
