@@ -1,121 +1,92 @@
 # NER in italiano: prompting di LLM contro modelli fine-tuned
 
-Progetto d'esame di Natural Language Processing (a.a. 2026/27, prof. Fabio Tamburini, Università di Bologna), punto xii della lista dei progetti.
+Progetto d'esame di Natural Language Processing (Università di Bologna, a.a. 2026/27, prof. Fabio Tamburini), punto xii della lista dei progetti.
 Autori: Luigi Botrugno, Simone Samoggia.
 
-Il progetto confronta, sul benchmark italiano di WikiNEuRal (500 frasi di test, 1.014 entità), tre famiglie di sistemi:
+Sul benchmark italiano di WikiNEuRal (500 frasi di test, 1.014 entità) confrontiamo:
 
-- **LLM guidati da prompt**: Gemini 3.1 Flash Lite e `gpt-oss-120b` su Groq, in zero-shot e few-shot;
-- **BERT già fine-tuned disponibili su Hugging Face**: `nickprock/bert-italian-finetuned-ner` e `osiria/bert-italian-cased-ner`;
-- **BERT italiano (`dbmdz/bert-base-italian-cased`) addestrato da noi** su WikiNEuRal, con una curva di apprendimento da 500 a 88.400 frasi e tre seed, più un secondo encoder multilingue (`xlm-roberta-base`, due seed).
+- **LLM guidati da un prompt**: Gemini 3.1 Flash Lite e `gpt-oss-120b` su Groq, zero-shot e few-shot;
+- **BERT pubblici già fine-tuned**: `nickprock/bert-italian-finetuned-ner` e `osiria/bert-italian-cased-ner`;
+- **un BERT italiano addestrato da noi** (`dbmdz/bert-base-italian-cased`, 3 seed), con una curva di apprendimento e un secondo encoder (`xlm-roberta-base`).
 
-La valutazione usa seqeval a livello di entità (match esatto), con varianti senza MISC, a match parziale e solo confini; gli intervalli di confidenza sono bootstrap e tengono conto della variabilità tra seed. La relazione è in `report/relazione.pdf` (sorgente `report/relazione.md`), le decisioni e i numeri raccolti durante il lavoro sono in `note.md`, la sintesi per l'orale in `presentazione_sintetica.md`.
+La relazione è in [`report/relazione.pdf`](report/relazione.pdf), le slide in [`slide/slide.pdf`](slide/slide.pdf).
 
-## Risultati principali
+## Risultati
 
-F1 esatto sul benchmark di 500 frasi:
+F1 a livello di entità, match esatto (Groq sulle prime 300 frasi, gli altri sulle 500):
 
 | Sistema | F1 |
 |---|---|
-| Groq `gpt-oss-120b`, zero-shot (300 frasi) | 0,866 |
-| `osiria/bert-italian-cased-ner` | 0,877 |
-| Groq `gpt-oss-120b`, few-shot (300 frasi) | 0,886 |
-| Gemini 3.1 Flash Lite, zero-shot | 0,903 |
-| Gemini 3.1 Flash Lite, few-shot | 0,912 |
-| `xlm-roberta-base` ft WikiNEuRal (2 seed) | 0,9524 ± 0,0061 |
+| **BERT italiano addestrato da noi (3 seed)** | **0,9695 ± 0,0025** |
 | `nickprock/bert-italian-finetuned-ner` | 0,967 |
-| **BERT italiano ft WikiNEuRal (3 seed)** | **0,9695 ± 0,0025** |
+| `xlm-roberta-base` addestrato da noi (2 seed) | 0,9524 ± 0,0061 |
+| Gemini 3.1 Flash Lite, few-shot | 0,912 |
+| Gemini 3.1 Flash Lite, zero-shot | 0,903 |
+| Groq `gpt-oss-120b`, few-shot | 0,886 |
+| `osiria/bert-italian-cased-ner` | 0,877 |
+| Groq `gpt-oss-120b`, zero-shot | 0,866 |
 
-Il BERT addestrato da noi eguaglia statisticamente il miglior modello pubblico (differenza +0,002, IC95% [−0,003; +0,008]) e supera il miglior prompt di 5,7 punti. La curva di apprendimento mostra che il fine-tuning supera il prompting già con circa 3.000–4.000 frasi e satura oltre le 44.000. XLM-RoBERTa resta sopra tutti i sistemi a prompting ma 1,7 punti sotto il BERT italiano: una parte del vantaggio dipende quindi dall'encoder, non solo dal paradigma.
+- Il nostro BERT è alla pari con `nickprock` e supera il miglior prompt di 5,7 punti; metà del vantaggio sta nel tipo MISC.
+- Bastano 3.000–4.000 frasi annotate per superare il prompting; oltre le 44.000 la curva si appiattisce.
+- XLM-RoBERTa resta sopra tutti i prompt ma 1,7 punti sotto il BERT italiano: parte del vantaggio dipende dall'encoder.
+- Riformulare il prompt sposta l'F1 fino a 3,9 punti, ma nessuna formulazione si avvicina al fine-tuning (Sezione 5.7).
+
+## Contenuto
+
+| Percorso | Cosa contiene |
+|---|---|
+| `report/` | relazione (`relazione.md` → `relazione.pdf`), figure, foglio di stile |
+| `slide/` | 15 slide (`slide.md` → `slide.pdf`) e `note_orali.md` con tempi e domande probabili |
+| `src/` | tutto il codice |
+| `data/` | le 500 frasi di test (seed 42, in ordine casuale) e le 50 di sviluppo |
+| `outputs/` | le risposte di ogni run, una riga JSONL per frase |
+| `risultati/` | CSV della curva, dei seed e delle varianti di prompt; in `stato/` lo stato di ogni addestramento |
+| `note.md` | diario delle decisioni e dei numeri |
+
+Fuori da git: `.env` (chiavi API), `.venv/`, `modelli/`, `logs_ft/`, `logs_varianti/`.
 
 ## Installazione
 
-Serve Python 3.15 (l'ambiente di riferimento usa Python 3.15.0 e `torch` 2.15.0 con CUDA 13.2).
-
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate          # in fish: source .venv/bin/activate.fish
+source .venv/bin/activate        # fish: source .venv/bin/activate.fish
 pip install -r requirements.txt
 ```
 
-`requirements.txt` è generato dall'ambiente usato per gli esperimenti e include le dipendenze della valutazione, del fine-tuning e della compilazione della relazione (WeasyPrint).
+L'ambiente di riferimento usa Python 3.15 e `torch` 2.15 con CUDA 13.2; per ricalcolare i numeri basta la CPU.
+Su una macchina senza GPU conviene la build CPU di `torch` (circa 1 GB invece di 3–4):
+`pip install --force-reinstall torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu`.
+Per compilare relazione e slide, WeasyPrint richiede Pango e Cairo di sistema (Fedora: `sudo dnf install pango cairo gdk-pixbuf2`).
 
-Su una macchina senza GPU, `torch` va sostituito con la build CPU (circa 1 GB invece di 3–4 GB):
+## Ricalcolare i numeri
 
-```bash
-pip install --force-reinstall torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
-```
+Le risposte dei modelli sono già in `outputs/`: non servono chiavi API né GPU.
+Usare `--n 300` per Groq e `--n 500` per tutti gli altri.
 
-La valutazione dei modelli già addestrati funziona su CPU; il fine-tuning su CPU è possibile ma impraticabile (le run della griglia richiedono una GPU da 8 GB).
-
-## Struttura
-
-| Percorso | Contenuto |
+| Per ottenere | Comando |
 |---|---|
-| `data/test_subset.jsonl` | 500 frasi di test (seed 42, ordine casuale: ogni prefisso è un campione casuale) |
-| `data/dev_subset.jsonl` | 50 frasi di sviluppo da `val_it` (seed 7) |
-| `src/` | script di esecuzione, valutazione, addestramento e figure |
-| `src/esempi_few_shot.json` | otto esempi few-shot da `train_it` (seed 11) |
-| `src/prompt_variants.json` | piano delle varianti di prompt per la Sezione 5.7 |
-| `outputs/` | risposte di tutte le run, una riga JSONL per frase |
-| `risultati/griglia.csv`, `griglia_riassunto.csv` | curva di apprendimento, 8 taglie × 3 seed |
-| `risultati/seed.csv`, `seed_xlmr.csv` | metriche per seed del BERT e di XLM-RoBERTa |
-| `risultati/stato/` | stato di ogni run di fine-tuning (epoca migliore, F1 di validazione, tempi) |
-| `report/` | relazione Markdown/PDF, figure e foglio di stile |
-| `slide/` | slide 16:9 (PDF), sorgente Markdown, stile e note per l'esposizione |
-| `logs_ft/`, `modelli/` | log e checkpoint di addestramento (esclusi da git) |
-| `note.md` | diario delle decisioni e dei risultati |
-| `handoff_simone.md` | istruzioni operative per la Sezione 5.7 |
-| `presentazione_sintetica.md` | sintesi per l'esame orale |
+| P, R, F1, senza MISC, per tipo, entità scartate | `python src/valuta_run.py --n 500 outputs/RUN.jsonl` |
+| match parziale e solo confini | `python src/match_parziale.py --n 500 outputs/RUN.jsonl` |
+| media dei 3 seed e differenze dagli altri sistemi | `python src/bootstrap_multiseed.py outputs/test_ft_n88400_s{0,1,2}.jsonl --baseline outputs/RUN.jsonl` |
+| confronto bootstrap tra due run | `python src/bootstrap.py --n 500 outputs/RUN_A.jsonl outputs/RUN_B.jsonl` |
+| categorie di errore (Tabella 10) | `python src/analisi_errori.py outputs/RUN.jsonl` |
+| entità trovate da tutti o da nessuno (Tabella 11) | `python src/errori_condivisi.py --senza_xlmr` |
+| curva di apprendimento (Tabella 6) | `python src/riassumi_griglia.py` |
+| metriche per seed (Tabella 7) | `python src/riassumi_seed.py outputs/test_ft_n88400_s{0,1,2}.jsonl` |
+| varianti di prompt (Tabella 8) | `python src/riassumi_varianti.py` |
+| figure 1–3 | `python src/figura_curva.py`, `figura_encoder.py`, `figura_errori.py` |
 
-## Riprodurre i risultati senza chiavi API
+Nomi dei file in `outputs/`:
 
-Le risposte dei modelli sono già in `outputs/`, quindi valutazioni, bootstrap e figure si rifanno senza chiamare nessuna API.
-`--n` indica quante frasi (a partire dalla prima) usare: 500 per Gemini, BERT e fine-tuning, 300 per Groq.
+- `test_zero_shot_*.jsonl`, `test_few_shot_*.jsonl`: Gemini e Groq con i prompt originali;
+- `test_fine_tuned_nickprock.jsonl`, `test_fine_tuned_osiria.jsonl`: i BERT pubblici;
+- `test_ft_n{FRASI}_s{SEED}.jsonl`: la curva; `n88400` è il modello principale;
+- `test_ft_xlmr_s{0,1}.jsonl`: XLM-RoBERTa;
+- `test_{zs,fs}_{VARIANTE}_{gemini,groq}.jsonl`: le varianti di prompt della Sezione 5.7.
 
-```bash
-# metriche di una run (match esatto, senza MISC, diagnostica dell'allineamento)
-PYTHONPATH=src python src/valuta_run.py outputs/test_ft_n88400_s0.jsonl --n 500
+## Rifare le run degli LLM
 
-# match esatto, parziale e solo confini
-PYTHONPATH=src python src/match_parziale.py outputs/test_ft_n88400_s0.jsonl --n 500
-
-# intervalli di confidenza sulla media dei seed e differenze dai baseline
-PYTHONPATH=src python src/bootstrap_multiseed.py \
-    outputs/test_ft_n88400_s{0,1,2}.jsonl \
-    --baseline outputs/test_fine_tuned_nickprock.jsonl \
-               outputs/test_zero_shot_gemini-3.1-flash-lite.jsonl \
-               outputs/test_few_shot_gemini-3.1-flash-lite.jsonl \
-               outputs/test_fine_tuned_osiria.jsonl
-
-# confronto bootstrap tra singole run (300 frasi per Groq)
-PYTHONPATH=src python src/bootstrap.py \
-    outputs/test_zero_shot_gemini-3.1-flash-lite.jsonl \
-    outputs/test_few_shot_gemini-3.1-flash-lite.jsonl --n 500
-
-# categorie di errore
-PYTHONPATH=src python src/analisi_errori.py outputs/test_ft_n88400_s0.jsonl --esempi 5
-
-# entità del gold trovate da tutti, da alcuni o da nessuno dei sei sistemi
-PYTHONPATH=src python src/errori_condivisi.py
-PYTHONPATH=src python src/errori_condivisi.py --senza_xlmr   # Tabella 11, cinque sistemi
-
-# tabelle riassuntive della griglia e dei seed
-PYTHONPATH=src python src/riassumi_griglia.py
-PYTHONPATH=src python src/riassumi_seed.py outputs/test_ft_n88400_s{0,1,2}.jsonl
-PYTHONPATH=src python src/riassumi_seed.py --out risultati/seed_xlmr.csv outputs/test_ft_xlmr_s{0,1}.jsonl
-
-# figure della relazione
-PYTHONPATH=src python src/figura_curva.py
-PYTHONPATH=src python src/figura_encoder.py
-PYTHONPATH=src python src/figura_errori.py
-```
-
-File di output principali: `test_zero_shot_*` e `test_few_shot_*` per Gemini e Groq, `test_fine_tuned_nickprock.jsonl`, `test_fine_tuned_osiria.jsonl`, `test_ft_n{TAGLIA}_s{SEED}.jsonl` per la curva (`TAGLIA` ∈ 500, 1000, 2000, 5000, 10000, 20000, 44000, 88400) e `test_ft_xlmr_s{0,1}.jsonl` per XLM-RoBERTa.
-
-## Rifare le run con le chiavi API
-
-Crea un file `.env` nella cartella principale, con le tue chiavi (non va mai committato):
+Servono le chiavi API in un file `.env` nella cartella principale, da non committare:
 
 ```
 GEMINI_API_KEY=...
@@ -123,105 +94,67 @@ GROQ_API_KEY=...
 ```
 
 ```bash
-# Gemini (livello gratuito: 15 richieste al minuto, 500 al giorno)
 python src/esegui.py --provider gemini --modello gemini-3.1-flash-lite \
-    --prompt zero_shot --dati data/test_subset.jsonl --n 500 \
-    --out outputs/nuova_run.jsonl
-
-# Groq (livello gratuito: 200.000 token al giorno; per il few-shot usare --pausa 7)
+    --prompt zero_shot --n 500 --out outputs/nuova_run.jsonl
 python src/esegui.py --provider groq --modello openai/gpt-oss-120b \
-    --prompt few_shot --dati data/test_subset.jsonl --n 300 --pausa 7 \
-    --out outputs/nuova_run_groq.jsonl
+    --prompt few_shot --n 300 --pausa 7 --out outputs/nuova_run_groq.jsonl
 ```
 
-`esegui.py` salva una riga per frase e, se viene interrotto, riprende da dove si era fermato rilanciando lo stesso comando.
-I prompt sono in `src/prompts.py`: `zero_shot` e `few_shot`, più le varianti della Sezione 5.7 (`zs_parafrasi1`–`3`, `zs_pretty`, `fs_pretty`, `fs_ordine2`), costruite dai testi di `src/prompt_variants.json`. I limiti dei livelli gratuiti e i nomi dei modelli si riferiscono a novembre 2026 e possono cambiare.
+`esegui.py` scrive una riga per frase e, se viene interrotto, riprende da dove si era fermato rilanciando lo stesso comando.
+Con `--chiave NOME` usa un'altra variabile del `.env`. I prompt sono in `src/prompts.py`.
+Quote gratuite a fine 2026: Gemini 15 richieste al minuto e 500 al giorno (si azzerano alle 9 italiane); Groq 200.000 token al giorno, che si ricaricano in modo continuo, quindi una run few-shot da 300 frasi (~215.000 token) non sta in un giorno.
 
 ### Varianti di prompt (Sezione 5.7)
 
+Varianti in `src/prompts.py`, testi in `src/prompt_variants.json`:
+
+- `zs_parafrasi1`–`3`: parafrasi del prompt zero-shot;
+- `fs_parafrasi1`–`3`: le stesse parafrasi, seguite dagli stessi 8 esempi;
+- `zs_pretty`, `fs_pretty`: JSON indentato;
+- `fs_ordine2`: esempi in un altro ordine, non eseguita.
+
+`src/esegui_varianti.sh` le fa girare in background sulle prime 300 frasi, con quattro chiavi in parallelo, scritte nel `.env` come `GEMINI_API_KEY_SIMO`, `GEMINI_API_KEY_GIGI`, `GROQ_API_KEY_SIMO` e `GROQ_API_KEY_GIGI`.
+Ogni chiave prende la prima variante libera, e ogni file è scritto da una sola chiave alla volta; quando una chiave finisce la quota, il file passa all'altra.
+Una chiave ferma riprova dopo 15 minuti; per cambiare l'attesa di una sola chiave basta scrivere i secondi in `logs_varianti/attesa_<provider>_<CHIAVE>`.
+Lo script si ferma da solo alla data `FINE`, con i log in `logs_varianti/<provider>_<CHIAVE>.log`.
+
 ```bash
-# tutte le varianti sulle prime 300 frasi, in background, con ripresa automatica (log in logs_varianti/)
-setsid nohup bash src/esegui_varianti.sh > /dev/null 2>&1 &
-# F1, confronti con il prompt base, risultati/varianti.csv, Tabella 8 e tabella della slide
-python src/riassumi_varianti.py --aggiorna_relazione --aggiorna_slide
+FINE="2027-01-31 18:00" setsid nohup bash src/esegui_varianti.sh > /dev/null 2>&1 &
+wc -l outputs/test_{zs,fs}_*.jsonl          # avanzamento
+python src/riassumi_varianti.py --aggiorna_relazione --aggiorna_slide   # CSV, Tabella 8, slide 9
 ```
 
 ## Addestrare i modelli
 
-I dataset `train_it` (88.400 frasi) e `val_it` (11.050) sono scaricati da Hugging Face (`Babelscape/wikineural`) al primo avvio; il test da 500 frasi è già in `data/test_subset.jsonl` e non viene mai usato in addestramento.
+Serve una GPU (le nostre run: RTX 4060 da 8 GB). `train_it` e `val_it` si scaricano da Hugging Face al primo avvio; il test non entra mai nell'addestramento.
+I valori predefiniti di `addestra_ft.py` sono quelli della relazione: 4 epoche, lr 3e-5, batch 32, `max_len` 384, early stopping con patience 2 su 2.000 frasi di validazione.
 
 ```bash
-# modello principale (BERT italiano, 4 epoche, lr 3e-5, batch 32, max_len 384)
-python src/addestra_ft.py --n_train 0 --n_val 2000 --epoche 4 --lr 3e-5 \
-    --batch 32 --max_len 384 --seed 0 --patience 2 \
-    --out modelli/ft_full_s0
-
-# XLM-RoBERTa non entra in 8 GB con batch 32: micro-batch 8 e accumulo 4
-python src/addestra_ft.py --modello xlm-roberta-base --n_train 0 --n_val 2000 \
-    --epoche 4 --lr 3e-5 --batch 8 --accum 4 --max_len 384 \
-    --seed 0 --patience 2 --out modelli/ft_xlmr_s0
-```
-
-`addestra_ft.py` seleziona l'epoca migliore sulla validazione (F1 seqeval), salva il checkpoint in formato Hugging Face e lascia lo stato in `modelli/*/stato.json`. La valutazione si fa con `esegui_hf.py`:
-
-```bash
+# una run del modello principale (~25 min) e la sua valutazione sulle 500 frasi
+python src/addestra_ft.py --seed 0 --out modelli/ft_full_s0
 python src/esegui_hf.py --modello modelli/ft_full_s0 --n 500 --out outputs/test_ft_n88400_s0.jsonl
+
+bash src/griglia_ft.sh 4        # curva: 8 taglie × 3 seed (~2,5 h), salta le run già fatte
+bash src/secondo_encoder.sh     # XLM-RoBERTa, 2 seed (~50 min l'una; micro-batch 8 × accumulo 4)
+
+# i due BERT pubblici
 python src/esegui_hf.py --modello nickprock/bert-italian-finetuned-ner --mappa_misc --n 500 \
     --out outputs/test_fine_tuned_nickprock.jsonl
 python src/esegui_hf.py --modello osiria/bert-italian-cased-ner --n 500 \
     --out outputs/test_fine_tuned_osiria.jsonl
 ```
 
-Gli script bash riproducono l'intera griglia e il secondo encoder, saltando le run già presenti e cancellando i checkpoint dopo l'inferenza:
+## Dati, relazione e slide
 
 ```bash
-bash src/griglia_ft.sh 4          # 8 taglie × 3 seed, 4 epoche (~2,5 h su GPU da 8 GB)
-bash src/secondo_encoder.sh       # XLM-RoBERTa, 2 seed (~50 min per run)
-```
+python src/crea_sottoinsieme.py           # data/test_subset.jsonl (già nel repository)
+python src/crea_dev.py                    # data/dev_subset.jsonl (già nel repository)
+python src/crea_esempi.py                 # src/esempi_few_shot.json (già nel repository)
+python src/controlla_contaminazione.py    # nessuna frase del test in train_it o val_it (Sezione 2.3)
 
-## Ricreare i dati
-
-```bash
-python src/crea_sottoinsieme.py   # data/test_subset.jsonl e src/indici_sottoinsieme.json
-python src/crea_dev.py            # data/dev_subset.jsonl
-python src/crea_esempi.py         # src/esempi_few_shot.json
-python src/controlla_contaminazione.py   # nessuna frase del test in train_it o val_it (Sezione 2.3)
-```
-
-Gli script di creazione dei dati richiedono la connessione a Hugging Face e non sono necessari per riprodurre i risultati, perché i file generati sono già nel repository.
-
-## Ricompilare la relazione
-
-```bash
 python src/compila_relazione.py           # report/relazione.md -> report/relazione.pdf
-python src/compila_relazione.py --html    # conserva anche report/relazione.html
+python src/compila_slide.py               # slide/slide.md -> slide/slide.pdf
 ```
 
-La pipeline è Markdown → HTML → PDF con WeasyPrint (niente LaTeX). WeasyPrint richiede le librerie di sistema Pango/Cairo; su Fedora: `sudo dnf install pango cairo gdk-pixbuf2`. Le figure sono cercate in `report/` e possono essere PDF o PNG.
-
-Le slide si compilano con lo stesso approccio (16:9, una slide per blocco separato da `---`):
-
-```bash
-python src/compila_slide.py            # slide/slide.md -> slide/slide.pdf
-python src/compila_slide.py --html     # conserva anche slide/slide.html
-```
-
-Il testo da dire, i tempi e le domande probabili sono in `slide/note_orali.md`.
-
-## Script principali
-
-- `bio.py`, `allinea.py`: conversione tra tag ed entità, e dall'output testuale degli LLM ai tag BIO (regole nella Sezione 3.3 della relazione).
-- `valutazione.py`: metrica a livello di entità con seqeval.
-- `valuta_run.py`, `match_parziale.py`, `bootstrap.py`, `bootstrap_multiseed.py`, `analisi_errori.py`, `errori_condivisi.py`: valutazione, intervalli di confidenza e analisi degli errori.
-- `addestra_ft.py`, `griglia_ft.sh`, `secondo_encoder.sh`: fine-tuning, curva di apprendimento, XLM-RoBERTa.
-- `esegui.py`, `esegui_hf.py`: run degli LLM via API e dei modelli Hugging Face in locale.
-- `riassumi_griglia.py`, `riassumi_seed.py`, `figura_*.py`: tabelle e figure della relazione.
-- `controlla_bio.py`, `controlla_b_consecutivi.py`, `conta_entita.py`: controlli sul gold; `controlla_contaminazione.py`: sovrapposizioni tra test, training e validazione.
-- `compila_relazione.py`, `compila_slide.py`: compilazione della relazione e delle slide in PDF.
-
-## Note sulla riproducibilità
-
-- Le run di fine-tuning usano tre seed (0, 1, 2) per il BERT e due (0, 1) per XLM-RoBERTa; le metriche riportate sono medie ± deviazione standard tra seed, non il risultato di una singola run.
-- Il test da 500 frasi contiene solo frasi con almeno un'entità, quindi l'F1 di test è sistematicamente più alto di 1,5–3 punti rispetto alla validazione, che è un campione senza filtro. Le decisioni di modello sono prese solo sulla validazione.
-- Il gold contiene un piccolo numero di annotazioni incoerenti (due entità MISC che iniziano con `I-`, cinque coppie `B-`/`B-` adiacenti); il tetto stimato di F1 è circa 0,993.
-- Le run Groq usano 300 frasi perché la quota gratuita non consente le 500; i confronti con le altre famiglie sul sottoinsieme da 300 sono in `report/relazione.md`.
+Relazione e slide passano da Markdown a HTML a PDF con WeasyPrint, senza LaTeX; `--html` conserva anche l'HTML intermedio.
+Gli altri script di `src/` sono i mattoni usati da quelli sopra: `bio.py` e `allinea.py` (da entità e JSON a tag BIO, Sezione 3.3), `valutazione.py` (metrica con seqeval), `controlla_bio.py`, `controlla_b_consecutivi.py` e `conta_entita.py` (controlli sul gold); `prova_zero_shot.py` e `valuta_prova.py` sono la prova iniziale sul formato della risposta (10 frasi, Sezione 2.2).

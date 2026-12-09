@@ -215,7 +215,7 @@ for _, _, intest, _ in COLONNE:
 print(f"\nTermini di confronto ({n} frasi):")
 print(f"   BERT fine-tuned, 3 seed: {', '.join(f'{x:.4f}' for x in ft)} -> media {ft_media:.4f}, ds {ft_ds:.4f}")
 print(f"   miglior prompt base: {miglior_base:.4f}; divario {ft_media - miglior_base:.4f}")
-print("   soglie dell'handoff sulla dispersione: <=0,01 divario solido; 0,01-0,03 da dichiarare; >=0,05 ridimensionare")
+print("   soglie sulla dispersione (Sezione 5.7): <0,01 divario solido; 0,01-0,05 da dichiarare; >0,05 ridimensionare")
 
 # Tabella 8 in Markdown, stesso formato della relazione
 intest = "| Variant | " + " | ".join(c[2] for c in COLONNE) + " |"
