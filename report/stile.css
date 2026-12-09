@@ -112,14 +112,25 @@ table {
   margin: 0.6em 0 0.9em;
   font-size: 8.6pt;
   font-family: "Liberation Sans", sans-serif;
+  line-height: 1.3;
+  border: 0.8pt solid #4a5568;
   page-break-inside: avoid;
 }
-thead { border-top: 1.1pt solid #222; border-bottom: 0.6pt solid #222; }
-tbody tr:last-child { border-bottom: 1.1pt solid #222; }
-th { padding: 0.28em 0.3em; text-align: left; font-weight: bold; hyphens: none; }
-td { padding: 0.24em 0.3em; }
-tbody tr:nth-child(even) { background: #f4f6f8; }
+/* griglia su righe e colonne; nelle celle niente giustificato e niente parole spezzate */
+th, td {
+  border: 0.5pt solid #a0aec0;
+  padding: 0.3em 0.45em;
+  text-align: left;
+  vertical-align: middle;
+  hyphens: none;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+thead th { background: #e2e8f0; font-weight: bold; border-bottom: 0.9pt solid #4a5568; }
+tbody tr:nth-child(even) { background: #f7f9fb; }
+td code, th code { background: none; padding: 0; font-size: 8pt; }
 td.num, th.num { text-align: right; }
+.nobr { white-space: nowrap; }
 
 .didascalia {
   font-family: "Liberation Sans", sans-serif;
@@ -188,3 +199,8 @@ pre code { background: none; padding: 0; }
 
 /* ---------- evita orfani ---------- */
 h2 + p, h3 + p { page-break-before: avoid; }
+
+
+/* ---------- bibliografia tutta nell'ultima pagina ---------- */
+h1#references { page-break-before: always; }
+p.voce { hyphens: none; text-align: left; }
