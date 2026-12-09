@@ -50,14 +50,14 @@ RIGHE = [  # (id variante, etichetta in tabella, configurazione, schema del file
     ("zs_parafrasi1", "Paraphrase 1", "zero-shot", "test_zs_parafrasi1_{p}.jsonl"),
     ("zs_parafrasi2", "Paraphrase 2", "zero-shot", "test_zs_parafrasi2_{p}.jsonl"),
     ("zs_parafrasi3", "Paraphrase 3", "zero-shot", "test_zs_parafrasi3_{p}.jsonl"),
-    ("fs_ordine1_ripetizione", "Example order 1 (repetition of base)", "few-shot",
+    ("fs_ordine1_ripetizione", "Repetition of base", "few-shot",
      "test_fs_ordine1_ripetizione_{p}.jsonl"),
-    ("fs_ordine2", "Example order 2", "few-shot", "test_fs_ordine2_{p}.jsonl"),
+    ("fs_ordine2", "Example order (seed 999)", "few-shot", "test_fs_ordine2_{p}.jsonl"),  # pianificata, mai eseguita
     ("pretty", "Pretty format", None, None),  # zs_pretty o fs_pretty secondo la colonna
 ]
 # etichette corte per la slide, nello stesso ordine di RIGHE
 ETICHETTE_SLIDE = ["Base", "Paraphrase 1", "Paraphrase 2", "Paraphrase 3",
-                   "Base repetition", "Example order 2", "Indented JSON"]
+                   "Base repetition", "Example order", "Indented JSON"]
 FT_SEED = [O + f"test_ft_n88400_s{s}.jsonl" for s in range(3)]
 
 dati = [json.loads(r) for r in open(a.dati)][:a.n]
@@ -256,7 +256,7 @@ def sostituisci_slide(percorso, righe):
     Path(percorso).write_text(testo[:inizio] + "\n".join(righe) + testo[fine:])
 
 
-md = tabella_md([r[1] for r in RIGHE])
+md = tabella_md([r[1] for r in RIGHE], tieni_vuote=False)  # senza righe tutte «–»
 print("\nTabella 8:\n" + "\n".join(md))
 
 if a.aggiorna_relazione:
