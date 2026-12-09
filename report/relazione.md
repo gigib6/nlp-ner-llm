@@ -16,21 +16,17 @@
 
 [TOC]
 
-# Abstract
-
-This work compares two ways of approaching named entity recognition (NER) in Italian on the same benchmark: prompting large language models (LLMs) and fine-tuning an encoder. On a random subset of 500 sentences from the Italian test split of WikiNEuRal we evaluate two LLMs available on free tiers, Gemini 3.1 Flash Lite and gpt-oss-120b (through Groq), in zero-shot and few-shot configuration. As a reference we fine-tune `dbmdz/bert-base-italian-cased` on the official training split, choosing the checkpoint on validation and never on the test set, and we also evaluate two BERT models already fine-tuned and available on Hugging Face. The main metric is entity-level F1 with exact match, accompanied by paired bootstrap confidence intervals and by three variants: without MISC, with partial match, and on boundaries only.
-
-The best LLM (Gemini few-shot) reaches F1 0.912; the BERT we train reaches 0.970, statistically matches the best public model and beats prompting by 5.7–6.6 points. The advantage halves when MISC is removed: the hard part of the task consists of annotation conventions that a prompt does not convey. The error analysis shows nearly identical profiles for our model and the best public one, and very few gold entities that no system finds. A learning curve shows that 3,000–4,000 annotated sentences are enough to beat prompting, and a second, multilingual encoder (XLM-RoBERTa) shows that the advantage of the supervised paradigm remains, but that part of the margin depends on the encoder. Finally, a check on prompt robustness shows that the wording moves the LLM results by a few points, but that no formulation comes close to fine-tuning.
-
 # 1. Introduction
 
 Named entity recognition (NER) consists in locating proper names in text and assigning them a type, for example person, location or organisation. It is a sequence-labeling task: each token receives a label and evaluation happens at the entity level, not at the token level. The scheme adopted in this work is BIO, in which `B-` opens an entity, `I-` continues it and `O` marks the outside.
 
 In recent years the way of approaching NER has split into two families. The first is **supervised fine-tuning** of an encoder pre-trained on an annotated dataset [Devlin et al., 2019]: the model learns the notion of entity from the data and produces the labels directly. The second is **prompting** a large language model: one describes the task in natural language, possibly provides a few examples (few-shot) [Brown et al., 2020], and reads the generated answer. The second family promises to solve the task without annotated data; the first requires annotations, but produces models that are small, fast and cheap.
 
-The comparison between the two families is often made in an uncontrolled way: different models, different data, different metrics, no estimate of uncertainty. This work tries to make it controlled. All systems are evaluated on the same 500 sentences, with the same evaluation function, with the same parsing procedure and with confidence intervals computed on the same resamples. Fine-tuning is trained on the official training split of the dataset, with no exact overlap with the test set, and the checkpoint is chosen on validation only.
+The comparison between the two families is often made in an uncontrolled way: different models, data and metrics, and no estimate of uncertainty. This work makes it controlled. On 500 sentences of the Italian test set of WikiNEuRal we compare two LLMs available on free tiers (Gemini 3.1 Flash Lite and gpt-oss-120b on Groq, in zero-shot and few-shot) with an Italian BERT that we fine-tune on the official training split and with two public fine-tuned BERT models, using for all of them the same parsing procedure, the same evaluation function and paired bootstrap confidence intervals.
 
-The general question is therefore: **on a fixed Italian benchmark, how much is in-domain supervised training worth compared with prompting, and is the gap solid enough to survive a statistical analysis and an error analysis?** More specific questions about the amount of data needed and about the dependence on a single encoder are added to this one.
+The general question is therefore: **on a fixed Italian benchmark, how much is in-domain supervised training worth compared with prompting, and is the gap solid enough to survive a statistical analysis and an error analysis?**
+
+In short, the gap is large and it survives both analyses: our BERT (0.970) is on a par with the best public model and beats the best LLM (0.912) by 5.7–6.6 points, but half of the advantage lies in MISC, that is in annotation conventions that a prompt does not convey. 3,000–4,000 annotated sentences are enough to beat prompting; part of the margin depends on the encoder, and rewording the prompt moves the LLMs by a few points without bringing them close to fine-tuning.
 
 ## 1.1 Research questions
 
@@ -44,16 +40,13 @@ The work is organised around five questions.
 
 ## 1.2 Contributions
 
-The main contributions are six.
+- A **controlled benchmark** of 500 test sentences, checked against the training and validation splits.
+- A **statistically grounded comparison** of prompting and fine-tuning on the same sentences, with paired bootstrap and three seeds.
+- A **learning curve** from 500 to 88,400 training sentences.
+- An **automatic error analysis**, with an explicit discussion of annotation noise.
+- A **prompt-robustness check** of the LLM results.
 
-- A **controlled benchmark** of 500 sentences drawn from `test_it` of WikiNEuRal, in random order and with an explicit check that no sentence appears in `train_it` or `val_it`.
-- The evaluation of **two model families** on the same sentences: zero-shot and few-shot prompting (Gemini 3.1 Flash Lite, Groq gpt-oss-120b) and supervised models (a BERT model we fine-tune ourselves, plus two public models used as references).
-- A **statistically grounded comparison**: bootstrap confidence intervals and paired resampling by sentence, instead of comparing point F1 values alone.
-- A **learning curve** measuring F1 as the training set grows, from 500 to 88,400 sentences, with three seeds per size and nested subsets.
-- An **automatic and reproducible error analysis**: error categories, type confusions, entities shared and not shared between systems, with an explicit discussion of annotation noise.
-- A **prompt-robustness check**: paraphrases and output formats of the prompts, in zero-shot and few-shot, compared with the variability between fine-tuning seeds and with the gap to fine-tuning.
-
-Section 2 describes the data, Section 3 the systems and the method, Section 4 the metrics, Section 5 the results, Section 6 the error analysis, Section 7 discusses results and limitations and Section 8 concludes.
+Code, model outputs and the commands to recompute every table are available in our repository [Botrugno and Samoggia, 2026]. Section 2 describes the data, Section 3 the systems and the method, Section 4 the metrics, Section 5 the results, Section 6 the error analysis, Section 7 discusses results and limitations and Section 8 concludes.
 
 # 2. Data
 
@@ -162,7 +155,7 @@ To place the result in a broader context we evaluated two fine-tuned models avai
 
 For both we verified that the F1 computed directly on the tags matches the one computed by our pipeline (0.967 and 0.877).
 
-The code and the exact commands for every run are in `README.md`; the raw model responses are in `outputs/`, so each number in the tables can be recomputed.
+The code and the exact commands for every run are in the `README.md` of our repository [Botrugno and Samoggia, 2026]; the raw model responses are in `outputs/`, so each number in the tables can be recomputed.
 
 # 4. Evaluation
 
@@ -556,6 +549,8 @@ Non aggiungere altro testo.
 # References
 
 <p class="voce">Babelscape. <i>WikiNEuRal</i>. Hugging Face dataset, https://huggingface.co/datasets/Babelscape/wikineural.</p>
+
+<p class="voce">Botrugno, L., Samoggia, S. (2026). <i>nlp-ner-llm: prompting LLMs against fine-tuned models for Italian NER</i>. Code, model outputs and results, https://github.com/gigib6/nlp-ner-llm.</p>
 
 <p class="voce">Brown, T., Mann, B., Ryder, N., Subbiah, M., Kaplan, J., Dhariwal, P., et al. (2020). Language Models are Few-Shot Learners. <i>Advances in Neural Information Processing Systems</i> 33 (NeurIPS 2020).</p>
 
