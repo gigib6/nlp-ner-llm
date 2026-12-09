@@ -301,3 +301,11 @@ Deadline confermate: relazione entro il **10 dicembre**, appello **17 dicembre**
 - Font passato a **Carlito**, equivalente libero di Calibri, tra i caratteri indicati dal manuale di identità di Ateneo; verificato che nessuna slide vada in overflow
 - Figure delle slide rigenerate nella stessa palette con `FIG_UNIBO=1` (`figura_curva.py`, `figura_encoder.py`, `figura_errori.py`) e salvate in `slide/`; **le figure della relazione restano blu e non cambiano**
 - Nessun push
+
+## 9 dicembre (§5.7 chiusa e rifinita)
+
+- La §5.7 è completa: parafrasi 3 di Gemini zero-shot **0,892**, ripetizione del base Groq **0,884** (contro 0,886: il modello non è cambiato), JSON indentato Gemini zero-shot **0,901**, parafrasi few-shot Gemini 1 e 2 **0,904** e **0,905**, Groq 1 e 2 **0,874** e **0,876**
+- **Tolto il segnaposto** `[TO BE COMPLETED …]` dalla §5.7 e chiuso il paragrafo: con gli otto esempi le parafrasi non spostano più il risultato (Gemini +0,1; Groq −1,0/−1,2, intervalli che contengono lo zero), dispersione few-shot 0,002 su Gemini e 0,012 su Groq
+- **`src/riassumi_varianti.py` adeguato all'inglese**: etichette della Tabella 8 e della slide, decimali col punto, e le parafrasi mappate sia su zero-shot sia su few-shot. Con `--aggiorna_relazione --aggiorna_slide` rigenera `risultati/varianti.csv` (ora 18 righe, incluse le `fs_parafrasi`) e le due tabelle
+- **Allineati i numeri**: §8 passa da "7 to 9" a **6,5–9**; §7.5 dichiara le parafrasi few-shot; il limite sul possibile aggiornamento del modello cita la ripetizione Groq che lo esclude; la slide 9 e le note orali riportano 0,016, 6,5–9 e il nuovo risultato sul few-shot
+- Relazione **24 pagine**, slide **15**; nessun segnaposto nel PDF. **Nessun push**

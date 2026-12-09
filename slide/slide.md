@@ -167,16 +167,18 @@ First **300 sentences**, same models, T = 0: **paraphrases**, **indented JSON**,
 <thead><tr><th>Variant</th><th>Gemini zero</th><th>Gemini few</th><th>Groq zero</th><th>Groq few</th></tr></thead>
 <tbody>
 <tr><td>Base</td><td>0.898</td><td>0.903</td><td>0.866</td><td>0.886</td></tr>
-<tr><td>Paraphrase 1</td><td>0.885</td><td>–</td><td>0.872</td><td>–</td></tr>
-<tr><td>Paraphrase 2</td><td>0.900</td><td>–</td><td>0.883</td><td>–</td></tr>
-<tr><td>Paraphrase 3</td><td>–</td><td>–</td><td>0.844</td><td>–</td></tr>
-<tr><td>Indented JSON</td><td>–</td><td>–</td><td>0.875</td><td>–</td></tr>
+<tr><td>Paraphrase 1</td><td>0.885</td><td>0.904</td><td>0.872</td><td>0.874</td></tr>
+<tr><td>Paraphrase 2</td><td>0.900</td><td>0.905</td><td>0.883</td><td>0.876</td></tr>
+<tr><td>Paraphrase 3</td><td>0.892</td><td>–</td><td>0.844</td><td>–</td></tr>
+<tr><td>Base repetition</td><td>–</td><td>–</td><td>–</td><td>0.884</td></tr>
+<tr><td>Indented JSON</td><td>0.901</td><td>–</td><td>0.875</td><td>0.878</td></tr>
 </tbody>
 </table>
 
-- yardsticks on the same sentences: BERT seeds max − min **0.010** · gap from the best prompt **0.067**
-- max − min: Groq **0.039** (minimal prompt **−2.2**, paraphrase 2 **+1.7**) · Gemini **0.015**
-- a poor prompt costs up to 2 points, the best gains ≤ 1.7: BERT stays **≥ 7 points** ahead
+- yardsticks on the same sentences: BERT seeds max − min **0.010** · gap from the base few-shot **0.067**
+- max − min: Groq **0.039** (minimal prompt **−2.2**, paraphrase 2 **+1.7**) · Gemini **0.016**
+- with the eight examples the paraphrases move the result by **≤ 1.2** points: the examples absorb the wording
+- a poor prompt costs up to 2 points, the best gains ≤ 1.7: BERT stays **≥ 6.5 points** ahead
 
 > The prompt matters more than a single run suggests, but **no formulation comes close to fine-tuning**.
 

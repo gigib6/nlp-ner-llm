@@ -46,18 +46,18 @@ COLONNE = [  # (provider, configurazione, intestazione, file del prompt base)
     ("groq", "few-shot", "Groq few-shot", O + "test_few_shot_groq-gpt-oss-120b.jsonl"),
 ]
 RIGHE = [  # (id variante, etichetta in tabella, configurazione, schema del file)
-    ("base", "Base (originale)", None, None),
-    ("zs_parafrasi1", "Parafrasi 1", "zero-shot", "test_zs_parafrasi1_{p}.jsonl"),
-    ("zs_parafrasi2", "Parafrasi 2", "zero-shot", "test_zs_parafrasi2_{p}.jsonl"),
-    ("zs_parafrasi3", "Parafrasi 3", "zero-shot", "test_zs_parafrasi3_{p}.jsonl"),
-    ("fs_ordine1_ripetizione", "Ordine esempi 1 (ripetizione del base)", "few-shot",
+    ("base", "Base (original)", None, None),
+    ("zs_parafrasi1", "Paraphrase 1", "zero-shot", "test_zs_parafrasi1_{p}.jsonl"),
+    ("zs_parafrasi2", "Paraphrase 2", "zero-shot", "test_zs_parafrasi2_{p}.jsonl"),
+    ("zs_parafrasi3", "Paraphrase 3", "zero-shot", "test_zs_parafrasi3_{p}.jsonl"),
+    ("fs_ordine1_ripetizione", "Example order 1 (repetition of base)", "few-shot",
      "test_fs_ordine1_ripetizione_{p}.jsonl"),
-    ("fs_ordine2", "Ordine esempi 2", "few-shot", "test_fs_ordine2_{p}.jsonl"),
-    ("pretty", "Formato pretty", None, None),  # zs_pretty o fs_pretty secondo la colonna
+    ("fs_ordine2", "Example order 2", "few-shot", "test_fs_ordine2_{p}.jsonl"),
+    ("pretty", "Pretty format", None, None),  # zs_pretty o fs_pretty secondo la colonna
 ]
 # etichette corte per la slide, nello stesso ordine di RIGHE
-ETICHETTE_SLIDE = ["Base", "Parafrasi 1", "Parafrasi 2", "Parafrasi 3",
-                   "Ripetizione del base", "Ordine esempi 2", "JSON indentato"]
+ETICHETTE_SLIDE = ["Base", "Paraphrase 1", "Paraphrase 2", "Paraphrase 3",
+                   "Base repetition", "Example order 2", "Indented JSON"]
 FT_SEED = [O + f"test_ft_n88400_s{s}.jsonl" for s in range(3)]
 
 dati = [json.loads(r) for r in open(a.dati)][:a.n]
@@ -72,6 +72,11 @@ def file_variante(riga, provider, conf):
     if vid == "pretty":
         return O + ("test_zs_pretty_{p}.jsonl" if conf == "zero-shot"
                     else "test_fs_pretty_{p}.jsonl").format(p=provider)
+    if vid.startswith("zs_parafrasi"):
+        # la stessa parafrasi ha una run zero-shot e, se eseguita, una few-shot
+        k = vid[-1]
+        nome = "zs" if conf == "zero-shot" else "fs"
+        return O + f"test_{nome}_parafrasi{k}_{provider}.jsonl"
     return O + schema.format(p=provider) if conf_riga == conf else None
 
 
@@ -135,7 +140,7 @@ def differenza(c_var, c_base):
 
 
 def v3(x):
-    return f"{x:.3f}".replace(".", ",")
+    return f"{x:.3f}"
 
 
 def segno(x):
@@ -157,8 +162,11 @@ for prov, conf, intest, file_base in COLONNE:
             continue
         d, lo, hi = (0.0, 0.0, 0.0) if riga[0] == "base" else differenza(conteggi(m["pred"]), c_base)
         tabella[(riga[0], intest)] = m["f1"]
+        vid_csv = ("fs_" + riga[0][3:]
+                   if conf == "few-shot" and riga[0].startswith("zs_parafrasi")
+                   else riga[0])
         righe_csv.append({
-            "variante": riga[0], "provider": prov, "configurazione": conf,
+            "variante": vid_csv, "provider": prov, "configurazione": conf,
             "f1_esatto": f"{m['f1']:.4f}", "precision": f"{m['p']:.4f}",
             "recall": f"{m['r']:.4f}", "f1_senza_misc": f"{m['f1_nomisc']:.4f}",
             "diff_da_base": f"{d:+.4f}", "ic95_basso": f"{lo:+.4f}", "ic95_alto": f"{hi:+.4f}",
@@ -210,7 +218,7 @@ print(f"   miglior prompt base: {miglior_base:.4f}; divario {ft_media - miglior_
 print("   soglie dell'handoff sulla dispersione: <=0,01 divario solido; 0,01-0,03 da dichiarare; >=0,05 ridimensionare")
 
 # Tabella 8 in Markdown, stesso formato della relazione
-intest = "| Variante | " + " | ".join(c[2] for c in COLONNE) + " |"
+intest = "| Variant | " + " | ".join(c[2] for c in COLONNE) + " |"
 
 
 def tabella_md(etichette, tieni_vuote=True):
@@ -229,6 +237,25 @@ def sostituisci(percorso, righe):
     Path(percorso).write_text(testo[:inizio] + "\n".join(righe) + testo[fine:])
 
 
+def tabella_html(etichette):
+    """Tabella HTML per la slide (th brevi), stesse righe non vuote della relazione."""
+    righe = ["<thead><tr><th>Variant</th><th>Gemini zero</th><th>Gemini few</th>"
+             "<th>Groq zero</th><th>Groq few</th></tr></thead>", "<tbody>"]
+    for (vid, _, _, _), etichetta in zip(RIGHE, etichette):
+        celle = [v3(tabella[(vid, c[2])]) if (vid, c[2]) in tabella else "–" for c in COLONNE]
+        if any(x != "–" for x in celle):
+            righe.append("<tr>" + "".join(f"<td>{x}</td>" for x in [etichetta, *celle]) + "</tr>")
+    righe.append("</tbody>")
+    return righe
+
+
+def sostituisci_slide(percorso, righe):
+    testo = Path(percorso).read_text()
+    inizio = testo.index("<thead><tr><th>Variant</th>")
+    fine = testo.index("</tbody>", inizio) + len("</tbody>")
+    Path(percorso).write_text(testo[:inizio] + "\n".join(righe) + testo[fine:])
+
+
 md = tabella_md([r[1] for r in RIGHE])
 print("\nTabella 8:\n" + "\n".join(md))
 
@@ -237,5 +264,5 @@ if a.aggiorna_relazione:
     print(f"\nTabella 8 aggiornata in {a.relazione}")
 if a.aggiorna_slide:
     # nella slide solo le righe con almeno un risultato, per non uscire dalla pagina
-    sostituisci(a.slide, tabella_md(ETICHETTE_SLIDE, tieni_vuote=False))
+    sostituisci_slide(a.slide, tabella_html(ETICHETTE_SLIDE))
     print(f"Tabella della slide aggiornata in {a.slide}")
