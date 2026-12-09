@@ -36,7 +36,7 @@ F1 a livello di entità, match esatto (Groq sulle prime 300 frasi, gli altri sul
 | Percorso | Cosa contiene |
 |---|---|
 | `report/` | relazione (`relazione.md` → `relazione.pdf`), figure, foglio di stile |
-| `slide/` | 15 slide (`slide.md` → `slide.pdf`) e `note_orali.md` con tempi e domande probabili |
+| `slide/` | 15 slide (`slide.md` → `slide.pdf`) e `spiegazione_slide.md`, la spiegazione di ogni slide con le domande probabili |
 | `src/` | tutto il codice |
 | `data/` | le 500 frasi di test (seed 42, in ordine casuale) e le 50 di sviluppo |
 | `outputs/` | le risposte di ogni run, una riga JSONL per frase |

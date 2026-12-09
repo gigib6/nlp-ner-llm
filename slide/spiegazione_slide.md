@@ -1,6 +1,6 @@
 # Spiegazione delle slide
 
-Guida per l'esposizione: per ogni slide cosa mostra, come si legge, il messaggio da far passare e le domande probabili. I tempi e il testo da dire in inglese sono in `note_orali.md`; i dettagli e i numeri completi nella relazione (`report/relazione.pdf`). Le slide sono 15.
+Guida per l'esposizione: per ogni slide cosa mostra, come si legge, il messaggio da far passare e le domande probabili. I dettagli e i numeri completi sono nella relazione (`report/relazione.pdf`). Le slide sono 15.
 
 Il filo del discorso in una riga: **il fine-tuning batte il prompting di circa 6 punti, ma non perché "sa di più": metà del vantaggio sta nelle convenzioni di annotazione del dataset (MISC), che un prompt non riesce a trasmettere.**
 
