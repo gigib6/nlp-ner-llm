@@ -372,3 +372,5 @@ tbody tr:last-child td { border-bottom: 2px solid #bb2e29; }
   margin-right: 18px;
 }
 .rq p { margin: 0; }
+/* riga del risultato migliore */
+.slide tr.migliore td { background: #fbeeed; color: #a3221f; font-weight: bold; }

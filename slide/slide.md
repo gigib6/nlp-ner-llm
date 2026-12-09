@@ -14,7 +14,12 @@
 
 **Named Entity Recognition**: find proper names and assign them a type.
 
-Four types: PER (people), LOC (locations), ORG (organisations), MISC (everything else).
+Four types:
+
+- **PER**: people
+- **LOC**: locations
+- **ORG**: organisations
+- **MISC**: everything else
 
 **BIO** scheme (`B-` opens, `I-` continues, `O` outside); evaluation is **per entity**, not per token.
 
@@ -102,13 +107,17 @@ Same prompts, temperature 0, same evaluation function for all.
 
 ## Main results
 
-| System | F1 exact | 95% CI |
-|---|---|---|
-| **BERT ft WikiNEuRal (3 seeds)** | **0.970** ± 0.003 | [0.959; 0.979] |
-| `nickprock` | 0.967 | [0.956; 0.978] |
-| Gemini few-shot | 0.912 | [0.893; 0.931] |
-| Gemini zero-shot | 0.903 | [0.883; 0.923] |
-| `osiria` | 0.877 | [0.852; 0.898] |
+<table>
+<thead><tr><th>System</th><th>F1 exact</th><th>95% CI</th></tr></thead>
+<tbody>
+<tr class="migliore"><td>BERT ft WikiNEuRal (ours, 3 seeds)</td><td>0.970 ± 0.003</td><td>[0.959; 0.979]</td></tr>
+<tr><td><code>nickprock</code></td><td>0.967</td><td>[0.956; 0.978]</td></tr>
+<tr><td>Gemini few-shot</td><td>0.912</td><td>[0.893; 0.931]</td></tr>
+<tr><td>Gemini zero-shot</td><td>0.903</td><td>[0.883; 0.923]</td></tr>
+<tr><td><code>osiria</code></td><td>0.877</td><td>[0.852; 0.898]</td></tr>
+</tbody>
+</table>
+<div class="nota">F1 = 2PR / (P + R), the harmonic mean of precision P (share of predicted entities that are correct) and recall R (share of gold entities found). An entity counts as correct only if its boundaries and type both match the gold. From 0 to 1: the higher, the better.</div>
 
 - vs `nickprock`: +0.2 points [−0.3; +0.8], statistical parity
 - vs Gemini: +5.7 few-shot [+4.0; +7.4] and +6.6 zero-shot [+4.8; +8.5], significant
@@ -123,20 +132,22 @@ Same prompts, temperature 0, same evaluation function for all.
 <table class="compatta">
 <thead><tr><th>Comparison</th><th>F1 exact</th><th>Without MISC</th></tr></thead>
 <tbody>
-<tr><td>vs Gemini zero-shot</td><td>+6.6</td><td><strong>+3.6</strong> [2.2; 5.0]</td></tr>
-<tr><td>vs Gemini few-shot</td><td>+5.7</td><td><strong>+3.0</strong> [1.6; 4.4]</td></tr>
+<tr><td>vs Gemini zero-shot</td><td>+6.6</td><td>+3.6 [2.2; 5.0]</td></tr>
+<tr><td>vs Gemini few-shot</td><td>+5.7</td><td>+3.0 [1.6; 4.4]</td></tr>
 <tr><td>vs <code>nickprock</code></td><td>+0.2</td><td>+0.3 [−0.1; 0.9]</td></tr>
 </tbody>
 </table>
+<div class="nota">Difference in F1 points, our BERT minus the other system: the higher, the larger the advantage of fine-tuning.</div>
 
 <table class="compatta">
 <thead><tr><th>System</th><th>PER</th><th>LOC</th><th>ORG</th><th>MISC</th></tr></thead>
 <tbody>
-<tr><td>BERT ft (3 seeds)</td><td>0.984</td><td><strong>0.980</strong></td><td><strong>0.972</strong></td><td><strong>0.882</strong></td></tr>
+<tr><td>BERT ft (3 seeds)</td><td><strong>0.984</strong></td><td><strong>0.980</strong></td><td><strong>0.972</strong></td><td><strong>0.882</strong></td></tr>
 <tr><td>Gemini zero-shot</td><td>0.981</td><td>0.927</td><td>0.893</td><td>0.636</td></tr>
 <tr><td><code>osiria</code></td><td>0.971</td><td>0.875</td><td>0.753</td><td>0.714</td></tr>
 </tbody>
 </table>
+<div class="nota">F1 by entity type: the higher, the better.</div>
 
 > Removing MISC halves the gap: the hard part is not world knowledge but annotation convention. PER is almost solved by all; the gap opens on LOC, ORG and especially MISC, where LLMs over-predict (precision 0.44–0.60).
 
@@ -148,7 +159,9 @@ Same prompts, temperature 0, same evaluation function for all.
 |---|---|
 | Gemini, 500 sentences | +0.9 [0.2; 1.7] |
 | Gemini, same 300 sentences as Groq | +0.5 [−0.3; 1.3] |
-| Groq, 300 sentences | +2.0 [0.8; 3.4] |
+| Groq, 300 sentences | **+2.0** [0.8; 3.4] |
+
+<div class="nota">Gain in F1 points of the few-shot prompt over the zero-shot one, with 95% interval: the higher, the more the examples help; an interval that includes 0 means no clear gain.</div>
 
 - examples help, but little: less than a point on Gemini
 - on Groq, the weaker model, the effect is double
@@ -166,12 +179,12 @@ First 300 sentences, same models, temperature 0: paraphrases, indented JSON and 
 <table class="compatta">
 <thead><tr><th>Variant</th><th>Gemini zero</th><th>Gemini few</th><th>Groq zero</th><th>Groq few</th></tr></thead>
 <tbody>
-<tr><td>Base</td><td>0.898</td><td>0.903</td><td>0.866</td><td>0.886</td></tr>
+<tr><td>Base</td><td>0.898</td><td>0.903</td><td>0.866</td><td><strong>0.886</strong></td></tr>
 <tr><td>Paraphrase 1</td><td>0.885</td><td>0.904</td><td>0.872</td><td>0.874</td></tr>
-<tr><td>Paraphrase 2</td><td>0.900</td><td>0.905</td><td>0.883</td><td>0.876</td></tr>
+<tr><td>Paraphrase 2</td><td>0.900</td><td><strong>0.905</strong></td><td><strong>0.883</strong></td><td>0.876</td></tr>
 <tr><td>Paraphrase 3</td><td>0.892</td><td>–</td><td>0.844</td><td>–</td></tr>
 <tr><td>Base repetition</td><td>–</td><td>–</td><td>–</td><td>0.884</td></tr>
-<tr><td>Indented JSON</td><td>0.901</td><td>–</td><td>0.875</td><td>0.878</td></tr>
+<tr><td>Indented JSON</td><td><strong>0.901</strong></td><td>–</td><td>0.875</td><td>0.878</td></tr>
 </tbody>
 </table>
 
