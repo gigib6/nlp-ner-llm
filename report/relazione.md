@@ -345,7 +345,7 @@ For each configuration we measure the **dispersion across formulations**, that i
 |---|---|---|---|---|
 | Base (original) | 0.898 | 0.903 | 0.866 | 0.886 |
 | Paraphrase 1 | 0.885 | 0.904 | 0.872 | 0.874 |
-| Paraphrase 2 | 0.900 | 0.905 | 0.883 | – |
+| Paraphrase 2 | 0.900 | 0.905 | 0.883 | 0.876 |
 | Paraphrase 3 | 0.892 | – | 0.844 | – |
 | Example order 1 (repetition of base) | – | – | – | 0.884 |
 | Example order 2 | – | – | – | – |
