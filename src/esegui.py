@@ -25,11 +25,13 @@ p.add_argument("--dati", default="data/test_subset.jsonl")
 p.add_argument("--n", type=int, default=500)
 p.add_argument("--out", required=True)
 p.add_argument("--pausa", type=float, default=None)
+p.add_argument("--chiave", default=None,
+               help="variabile del .env con la chiave API (predefinita: GEMINI_API_KEY o GROQ_API_KEY)")
 a = p.parse_args()
 
 cfg = PROVIDER[a.provider]
 pausa = a.pausa if a.pausa is not None else cfg["pausa"]
-client = OpenAI(api_key=os.environ[cfg["chiave"]], base_url=cfg["url"])
+client = OpenAI(api_key=os.environ[a.chiave or cfg["chiave"]], base_url=cfg["url"])
 
 righe = [json.loads(r) for r in open(a.dati)][:a.n]
 
@@ -59,10 +61,10 @@ def chiama(frase):
                 attesa = 20 * (tentativo + 1)
             else:
                 raise  # 400, 401, 404...: errore vero, inutile riprovare
-            print(f"Errore {e.status_code}, riprovo tra {attesa} s: {str(e)[:150]}")
+            print(f"Errore {e.status_code}, riprovo tra {attesa} s: {str(e)[:400]}")
         except APIConnectionError as e:
             attesa = 20
-            print(f"Errore di rete, riprovo tra {attesa} s: {str(e)[:150]}")
+            print(f"Errore di rete, riprovo tra {attesa} s: {str(e)[:400]}")
         time.sleep(attesa)
     return None
 

@@ -64,3 +64,7 @@ if "few_shot" in PROMPTS:
     _mescolati = list(_esempi)
     random.Random(999).shuffle(_mescolati)
     PROMPTS["fs_ordine2"] = ZERO_SHOT + "\n\nEsempi:\n\n" + _blocco_da(_mescolati)
+    # Parafrasi few-shot: ogni parafrasi zero-shot seguita dagli stessi 8 esempi, nell'ordine
+    # originale e nello stesso formato del prompt few-shot (piano iniziale di prompt_variants.json)
+    for _k in (1, 2, 3):
+        PROMPTS[f"fs_parafrasi{_k}"] = PROMPTS[f"zs_parafrasi{_k}"] + "\n\nEsempi:\n\n" + _blocco
