@@ -309,3 +309,12 @@ Deadline confermate: relazione entro il **10 dicembre**, appello **17 dicembre**
 - **`src/riassumi_varianti.py` adeguato all'inglese**: etichette della Tabella 8 e della slide, decimali col punto, e le parafrasi mappate sia su zero-shot sia su few-shot. Con `--aggiorna_relazione --aggiorna_slide` rigenera `risultati/varianti.csv` (ora 18 righe, incluse le `fs_parafrasi`) e le due tabelle
 - **Allineati i numeri**: §8 passa da "7 to 9" a **6,5–9**; §7.5 dichiara le parafrasi few-shot; il limite sul possibile aggiornamento del modello cita la ripetizione Groq che lo esclude; la slide 9 e le note orali riportano 0,016, 6,5–9 e il nuovo risultato sul few-shot
 - Relazione **24 pagine**, slide **15**; nessun segnaposto nel PDF. **Nessun push**
+
+## 9 dicembre (rifiniture prima della consegna)
+
+- **Ordine degli esempi dichiarato non eseguito**: in `outputs/` non esiste nessuna run `fs_ordine2`, quindi la §5.7 lo segna come "planned, not executed because of quota limits", toglie "example order" dalla slide 9 e dalle note orali e corregge la frase dei limiti che diceva "the order of the examples changes" contraddicendo "the examples were never changed"
+- **"Best prompt" corretto in "base few-shot"** nella §5.7: 0,903 è il base sulle 300 frasi, il migliore è 0,905 (parafrasi 2 few-shot); il divario di 0,067 è quello dal base, come già diceva la slide
+- **Soglie della dispersione chiuse**: 0,01–0,05 dichiarare, sopra 0,05 ridimensionare; 0,039 cadeva in un intervallo che il testo non definiva
+- **Riproducibilità**: aggiunta una frase in §3.5 che rimanda a `README.md` per i comandi e a `outputs/` per le risposte grezze, dato che la §9 non c'è più
+- **Archiviati `TODO.md` e `handoff_simone.md`**: dicevano ancora "parafrasi 3 in corso" e "mancano Tabella 8 e §5.7"
+- Relazione **24 pagine**, slide **15**, nessun segnaposto. **Nessun push**

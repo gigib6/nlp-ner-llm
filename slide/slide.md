@@ -161,7 +161,7 @@ Same prompts, temperature 0, same evaluation function for all.
 
 ## Does the gap depend on the prompt?
 
-First **300 sentences**, same models, T = 0: **paraphrases**, **indented JSON**, **example order**, **repetition** of the base.
+First **300 sentences**, same models, T = 0: **paraphrases**, **indented JSON**, **repetition** of the base.
 
 <table class="compatta">
 <thead><tr><th>Variant</th><th>Gemini zero</th><th>Gemini few</th><th>Groq zero</th><th>Groq few</th></tr></thead>
