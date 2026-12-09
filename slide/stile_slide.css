@@ -322,3 +322,53 @@ table.kpi .lab {
 .slide table.kpi.verticale td { width: 100%; padding: 12px 14px; }
 .slide table.kpi.verticale .num { font-size: 28px; }
 .slide table.kpi.verticale .lab { font-size: 14px; margin-top: 3px; }
+
+/* ---------- stile sobrio (9 dicembre): il rosso resta solo come accento ---------- */
+.slide::before { content: none; }
+h2 { color: #222; font-size: 36px; margin-bottom: 22px; }
+h2::after { content: none; }
+h3 { color: #333; font-size: 21px; }
+strong, td strong, .concl b { color: inherit; }
+code { background: none; padding: 0; border-radius: 0; color: inherit; font-size: 0.86em; }
+blockquote {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 18px 0 0;
+  color: #333;
+  font-size: 20px;
+}
+.numero { color: #bb2e29; }
+.concl p { background: none; border-left: none; padding: 0; margin: 0 0 14px; }
+/* copertina bianca: titolo scuro, una riga rossa sottile */
+.slide.copertina { background: #fff; color: #222; padding: 96px 110px; }
+.slide.copertina::before { content: ""; height: 0; }
+.copertina .occhiello { text-transform: none; letter-spacing: 0; font-size: 19px; color: #53565a; }
+.copertina h1 { color: #222; font-size: 50px; margin: 70px 0 20px; }
+.copertina h1::after { content: ""; display: block; width: 120px; height: 3px; background: #bb2e29; margin-top: 26px; }
+.copertina .sottotitolo { color: #53565a; font-size: 23px; }
+.copertina .autori { color: #222; margin-top: 70px; }
+.copertina .data { color: #6b6e72; }
+
+/* ---------- rosso Alma Mater come colore di struttura (titoli, filetti, elenchi) ---------- */
+h2 { color: #a3221f; padding-bottom: 12px; border-bottom: 1.5px solid #bb2e29; }
+h3 { color: #a3221f; }
+li::marker { color: #bb2e29; }
+thead tr { border-top: 2px solid #bb2e29; }
+th { border-bottom: 2px solid #bb2e29; color: #a3221f; }
+tbody tr:last-child td { border-bottom: 2px solid #bb2e29; }
+.slide::before { content: ""; position: absolute; left: 0; bottom: 0; top: auto; width: 100%; height: 8px; background: #bb2e29; }
+.slide.copertina::before { height: 0; }
+.copertina h1 { color: #a3221f; }
+.slide.copertina { border-left: 26px solid #bb2e29; }
+/* punto interrogativo accanto alle domande di ricerca (slide 2) */
+.rq { display: flex; align-items: center; margin-top: 18px; }
+.rq .simbolo {
+  flex: none;
+  font-size: 62px;
+  line-height: 1;
+  font-weight: bold;
+  color: #bb2e29;
+  margin-right: 18px;
+}
+.rq p { margin: 0; }

@@ -1,11 +1,11 @@
 <!-- layout: copertina -->
-<div class="occhiello">Alma Mater Studiorum · University of Bologna · NLP 2026/27</div>
+<div class="occhiello">Alma Mater Studiorum – University of Bologna, Natural Language Processing 2026/27</div>
 
 # Named Entity Recognition in Italian: prompting vs fine-tuning
 
 <div class="sottotitolo">A controlled comparison on WikiNEuRal: zero-shot and few-shot LLM prompting, fine-tuned encoders, learning curve</div>
 
-<div class="autori">Luigi Botrugno · Simone Samoggia</div>
+<div class="autori">Luigi Botrugno, Simone Samoggia</div>
 <div class="data">Exam session: 17 December 2026</div>
 
 ---
@@ -14,7 +14,7 @@
 
 **Named Entity Recognition**: find proper names and assign them a type.
 
-`PER` people · `LOC` locations · `ORG` organisations · `MISC` everything else
+Four types: PER (people), LOC (locations), ORG (organisations), MISC (everything else).
 
 **BIO** scheme (`B-` opens, `I-` continues, `O` outside); evaluation is **per entity**, not per token.
 
@@ -32,7 +32,7 @@
 </td>
 </tr></table>
 
-> **RQ** · how hard is it · how much does fine-tuning add · does it hold without MISC · how much data is needed · do the approaches get the same things wrong?
+<div class="rq"><div class="simbolo">?</div><p>Research questions: how hard the task is for prompting, how much fine-tuning adds, whether the gap holds without MISC, how much data is needed, and whether the two approaches make the same errors.</p></div>
 
 ---
 
@@ -46,11 +46,11 @@
 | `val_it` | 11,050 | 2,000 sentences for early stopping |
 | `test_it` | 11,069 | 500 sampled (seed 42) |
 
-**Benchmark**: 500 sentences, **1,014 entities** · LOC 452 · PER 363 · MISC 120 · ORG 77
+**Benchmark**: 500 sentences, 1,014 entities (LOC 452, PER 363, MISC 120, ORG 77)
 
-**Checks**: 0 test sentences in train/val · 0 duplicates in train · prompts frozen before the test · checkpoint chosen on validation only
+**Checks**: no test sentence in train or validation, prompts frozen before the test, checkpoint chosen on validation only
 
-**Noisy gold**: 2 MISC starting with `I-`, 5 adjacent `B-`/`B-` pairs → estimated ceiling **F1 ≈ 0.993**
+**Noisy gold**: 2 MISC starting with `I-` and 5 adjacent `B-`/`B-` pairs, so the F1 ceiling is about 0.993
 
 ---
 
@@ -77,24 +77,24 @@ Same prompts, temperature 0, same evaluation function for all.
 <td>
 <h3>Prompting</h3>
 <ul>
-<li>Free output → JSON parsing (<code>text</code>, <code>type</code>)</li>
-<li>Deterministic alignment to tokens → BIO tags</li>
-<li>Unalignable entities discarded and counted: <strong>&lt; 1.6%</strong></li>
+<li>Free output parsed as JSON (<code>text</code>, <code>type</code>)</li>
+<li>Deterministic alignment to tokens, then BIO tags</li>
+<li>Unalignable entities discarded and counted: less than 1.6%</li>
 <li>No invalid JSON in the final runs</li>
 </ul>
 </td>
 <td>
 <h3>Fine-tuning</h3>
 <ul>
-<li>4 epochs · lr 3e-5 · batch 32 · <code>max_len</code> 384</li>
+<li>4 epochs, lr 3e-5, batch 32, <code>max_len</code> 384</li>
 <li>Early stopping, patience 2, on 2,000 sentences</li>
-<li>3 seeds (0, 1, 2) · bf16 mixed precision</li>
-<li>One full run: <strong>~25 min</strong> on RTX 4060</li>
+<li>3 seeds (0, 1, 2), bf16 mixed precision</li>
+<li>One full run: about 25 min on an RTX 4060</li>
 </ul>
 </td>
 </tr></table>
 
-**Metrics**: exact entity-level F1 (`seqeval`) · without MISC · partial match · boundaries only
+**Metrics**: exact entity-level F1 (`seqeval`), plus without MISC, partial match and boundaries only
 
 **Uncertainty**: paired bootstrap, 2,000 resamples + standard deviation across seeds
 
@@ -110,9 +110,9 @@ Same prompts, temperature 0, same evaluation function for all.
 | Gemini zero-shot | 0.903 | [0.883; 0.923] |
 | `osiria` | 0.877 | [0.852; 0.898] |
 
-- vs `nickprock`: **+0.2 points** [−0.3; +0.8] → **statistical parity**
-- vs Gemini: **+5.7** few-shot [+4.0; +7.4] and **+6.6** zero-shot [+4.8; +8.5] → **significant**
-- variability across seeds: **0.0025**, an order of magnitude below the measured gaps
+- vs `nickprock`: +0.2 points [−0.3; +0.8], statistical parity
+- vs Gemini: +5.7 few-shot [+4.0; +7.4] and +6.6 zero-shot [+4.8; +8.5], significant
+- variability across seeds: 0.0025, an order of magnitude below the gaps
 
 > The same encoder, trained in-domain, matches the best public model.
 
@@ -138,22 +138,22 @@ Same prompts, temperature 0, same evaluation function for all.
 </tbody>
 </table>
 
-> Removing MISC **halves** the gap: the hard part is not world knowledge, it is **annotation convention**. PER is almost solved by all; the gap opens on LOC, ORG and especially MISC, where LLMs over-predict (precision ≈ 0.4–0.56).
+> Removing MISC halves the gap: the hard part is not world knowledge but annotation convention. PER is almost solved by all; the gap opens on LOC, ORG and especially MISC, where LLMs over-predict (precision 0.44–0.60).
 
 ---
 
 ## How much do the examples help?
 
-| Comparison | Few-shot gain | Sentences |
-|---|---|---|
-| Gemini | +0.9 [0.2; 1.7] | 500 |
-| Gemini | +0.5 [−0.3; 1.3] | 300 |
-| Groq | +2.0 [0.8; 3.4] | 300 |
+| Model | Few-shot gain over zero-shot |
+|---|---|
+| Gemini, 500 sentences | +0.9 [0.2; 1.7] |
+| Gemini, same 300 sentences as Groq | +0.5 [−0.3; 1.3] |
+| Groq, 300 sentences | +2.0 [0.8; 3.4] |
 
-- examples help, but **little**: less than a point on Gemini
+- examples help, but little: less than a point on Gemini
 - on Groq, the weaker model, the effect is double
-- cost: Gemini prompt from **226 to 571 tokens** for +0.9 F1
-- **a single sample of examples**: the effect might change with different examples
+- cost: the Gemini prompt grows from 226 to 571 tokens for +0.9 F1
+- a single sample of examples: the effect might change with different examples
 
 > Plausible hypothesis: examples mostly help the weaker model. It is not a conclusion, it is a hint.
 
@@ -161,7 +161,7 @@ Same prompts, temperature 0, same evaluation function for all.
 
 ## Does the gap depend on the prompt?
 
-First **300 sentences**, same models, T = 0: **paraphrases**, **indented JSON**, **repetition** of the base.
+First 300 sentences, same models, temperature 0: paraphrases, indented JSON and a repetition of the base prompt.
 
 <table class="compatta">
 <thead><tr><th>Variant</th><th>Gemini zero</th><th>Gemini few</th><th>Groq zero</th><th>Groq few</th></tr></thead>
@@ -175,12 +175,12 @@ First **300 sentences**, same models, T = 0: **paraphrases**, **indented JSON**,
 </tbody>
 </table>
 
-- yardsticks on the same sentences: BERT seeds max − min **0.010** · gap from the base few-shot **0.067**
-- max − min: Groq **0.039** (minimal prompt **−2.2**, paraphrase 2 **+1.7**) · Gemini **0.016**
-- with the eight examples the paraphrases move the result by **≤ 1.2** points: the examples absorb the wording
-- a poor prompt costs up to 2 points, the best gains ≤ 1.7: BERT stays **≥ 6.5 points** ahead
+- yardsticks on the same sentences: BERT seeds max − min 0.010, gap from the base few-shot 0.067
+- max − min: Groq 0.039 (minimal prompt −2.2, paraphrase 2 +1.7), Gemini 0.016
+- with the eight examples the paraphrases move the result by at most 1.2 points
+- a poor prompt costs up to 2 points, the best gains at most 1.7: BERT stays at least 6.5 points ahead
 
-> The prompt matters more than a single run suggests, but **no formulation comes close to fine-tuning**.
+> The prompt matters more than a single run suggests, but no formulation comes close to fine-tuning.
 
 ---
 
@@ -193,16 +193,16 @@ First **300 sentences**, same models, T = 0: **paraphrases**, **indented JSON**,
 </figure>
 </td>
 <td style="width:38%">
-<table class="kpi verticale">
-<tr><td><div class="num">3,000–3,700</div><div class="lab">sentences to beat Gemini zero-shot and few-shot</div></td></tr>
-<tr><td><div class="num">44,000</div><div class="lab">sentences to get within 0.2 points of nickprock</div></td></tr>
-<tr><td><div class="num">+0.5</div><div class="lab">points from 44,000 to 88,400: the plateau is reached</div></td></tr>
-</table>
+<ul>
+<li>about 3,000 sentences beat Gemini zero-shot, about 3,700 few-shot</li>
+<li>at 44,000 sentences the curve is within 0.2 points of <code>nickprock</code></li>
+<li>from 44,000 to 88,400 only +0.5 points: the plateau is reached</li>
+</ul>
 <div class="nota">Curve: mean ± sd over 3 seeds, logarithmic scale.</div>
 </td>
 </tr></table>
 
-> **You do not need the whole dataset**: 500 → 2,000 sentences are worth +30 points, beyond 44,000 every doubling yields half a point.
+> The whole dataset is not needed: from 500 to 2,000 sentences F1 gains 30 points, beyond 44,000 a doubling yields half a point.
 
 ---
 
@@ -217,15 +217,15 @@ First **300 sentences**, same models, T = 0: **paraphrases**, **indented JSON**,
 <td>
 <h3>Same protocol, only the model changes</h3>
 <ul>
-<li>Italian BERT <strong>0.970</strong> · XLM-R <strong>0.952</strong>: <strong>−1.7</strong> points [+0.6; +3.0]</li>
-<li>XLM-R stays <strong>above all prompts</strong>: +4.9 zero-shot, +4.0 few-shot</li>
-<li>but it is <strong>1.5 points below</strong> <code>nickprock</code> [−2.8; −0.2]</li>
-<li>without MISC the advantage over Gemini few-shot falls to <strong>+1.2</strong> [−0.3; +2.8]: not significant</li>
+<li>Italian BERT 0.970, XLM-R 0.952: −1.7 points [−3.0; −0.6]</li>
+<li>XLM-R stays above all prompts: +4.9 zero-shot, +4.0 few-shot</li>
+<li>but it is 1.5 points below <code>nickprock</code> [−2.8; −0.2]</li>
+<li>without MISC the advantage over Gemini few-shot falls to +1.2 [−0.3; +2.8], not significant</li>
 </ul>
 </td>
 </tr></table>
 
-> 0.952 is a **lower bound**: validation still rising and protocol not optimised. Part of the advantage depends on the encoder, not only on the paradigm.
+> 0.952 is a lower bound: validation still rising and protocol not optimised. Part of the advantage depends on the encoder, not only on the paradigm.
 
 ---
 
@@ -240,10 +240,10 @@ First **300 sentences**, same models, T = 0: **paraphrases**, **indented JSON**,
 <td style="width:42%">
 <h3>Who finds the 1,014 gold entities</h3>
 <ul>
-<li>all five: <strong>854</strong> (84.2%)</li>
-<li>none: <strong>14</strong> (1.4%) → <strong>12</strong> with XLM-R</li>
-<li>BERT recovers only "Baja" and "California": an annotation artefact, not knowledge</li>
-<li>gold noise <strong>does not explain the gaps</strong></li>
+<li>all five systems: 854 (84.2%)</li>
+<li>none: 14 (1.4%), 12 with XLM-R</li>
+<li>BERT alone recovers only "Baja" and "California": an annotation artefact, not knowledge</li>
+<li>gold noise does not explain the gaps</li>
 </ul>
 </td>
 </tr></table>
@@ -256,46 +256,45 @@ First **300 sentences**, same models, T = 0: **paraphrases**, **indented JSON**,
 
 <table class="tre"><tr>
 <td>
-<h3>1 · Conventions</h3>
+<h3>Conventions</h3>
 <p>The gold follows the choices of whoever annotated WikiNEuRal: what counts as MISC, whether a title includes the article, whether "isola di" is part of the location.</p>
 <p>A prompt cannot encode them in a few lines.</p>
 </td>
 <td>
-<h3>2 · Structural consistency</h3>
+<h3>Structural consistency</h3>
 <p>Token classification produces a valid BIO sequence by construction.</p>
 <p>An LLM produces free text: overlapping entities, texts not found, formats to interpret.</p>
 </td>
 <td>
-<h3>3 · Type calibration</h3>
+<h3>Type calibration</h3>
 <p>On PER, LOC and ORG prompting already learned the distinction from pre-training.</p>
 <p>Fine-tuning refines it because it sees examples of the local convention.</p>
 </td>
 </tr></table>
 
-> **When prompting is preferable**: no annotated data, new domain, entities that change continuously.
+> Prompting is preferable when there are no annotated data, the domain is new or the entities change continuously.
 
-<div class="nota"><b>Cost</b> · 25 min training on RTX 4060, ~40 s inference on CPU, no quota. In a new domain the real item would be the hours of annotation.</div>
+<div class="nota">Cost: 25 min of training on an RTX 4060 and about 40 s of inference on CPU, with no quota. In a new domain the real cost would be the hours of annotation.</div>
 
 ---
 
 ## Limitations
 
-- **uncontrolled** comparison between families: architectures, data, quotas and parsing differ
+- uncontrolled comparison between families: architectures, data, quotas and parsing differ
 - `nickprock`: inconsistent model card, uncertain data, possible overlap with the test set
-- **a single few-shot sample** and a single prompt formulation
+- a single sample of few-shot examples; prompt variants only on 300 sentences
 - intervals only on sentence variability; multiple comparisons not corrected
-- benchmark with **only sentences containing entities**: optimistic precision
-- silver and inconsistent gold: **F1 ceiling ≈ 0.993**
-- pre-training on Wikipedia = same source as WikiNEuRal
+- the benchmark contains only sentences with entities, so precision is optimistic
+- silver and inconsistent gold, with an F1 ceiling of about 0.993
+- the encoder was pre-trained on Wikipedia, the same source as WikiNEuRal
 - 3 seeds, fixed hyperparameters, a single additional encoder
 
 ---
 
 ## Conclusions
 
-<div class="concl">
-<p><b>1 · In-domain fine-tuning wins, but not because of "knowledge".</b> 0.970 against 0.912 of the best prompt; half of the gap is MISC, i.e. annotation conventions.</p>
-<p><b>2 · Little data is needed.</b> 3,000–4,000 sentences to beat prompting, 44,000 for the plateau: the whole dataset is not needed.</p>
-<p><b>3 · The level depends on the encoder.</b> XLM-RoBERTa stays above the prompts but 1.7 points below Italian BERT: the paradigm holds, the margin does not.</p>
-<p><b>4 · The choice is practical.</b> Prompting without data and on new domains; fine-tuning with stable conventions, rigid format and local inference.</p>
-</div>
+1. **In-domain fine-tuning wins, but not because of knowledge.** 0.970 against 0.912 for the best prompt; half of the gap is MISC, that is annotation conventions.
+2. **Little data is needed.** 3,000–4,000 sentences beat prompting and the curve flattens after 44,000.
+3. **The level depends on the encoder.** XLM-RoBERTa stays above the prompts but 1.7 points below the Italian BERT: the paradigm holds, the margin is smaller.
+4. **The wording of the prompt is not the explanation.** It moves the LLMs by a few points, never close to fine-tuning.
+5. **The choice is practical.** Prompting without data and on new domains; fine-tuning with stable conventions, a rigid format and local inference.
